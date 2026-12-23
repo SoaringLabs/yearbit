@@ -1,4 +1,4 @@
-import { languages, resolveLanguage, translate } from './i18n.mjs';
+import { languages, translate } from './i18n.mjs';
 import { origin, paths, metadata, schemaFor, copy } from './site.mjs';
 
 export const headers = {
@@ -45,41 +45,25 @@ export function renderPage(template, code) {
   });
 }
 
-function preferred(request) {
-  const saved = request.headers.get('Cookie')?.match(/(?:^|;\s*)yearbit_language=([^;]+)/)?.[1];
-  const tags = (request.headers.get('Accept-Language') || '')
-    .split(',')
-    .map((entry) => {
-      const [tag, weight] = entry.trim().split(/\s*;\s*q=/i);
-      return { tag, q: Number(weight ?? 1) };
-    })
-    .filter(({ q }) => q > 0 && q <= 1)
-    .sort((a, b) => b.q - a.q)
-    .map(({ tag }) => tag);
-  return resolveLanguage(tags, saved);
-}
-
 export function handlePage(request, template) {
   const { pathname, search } = new URL(request.url);
   if (!['GET', 'HEAD'].includes(request.method))
     return new Response(null, { status: 405, headers: { ...headers, Allow: 'GET, HEAD' } });
-  const root = pathname === '/';
-  const match = entries.find(
-    ([, path]) => path.toLowerCase() === pathname.replace(/\/$/, '').toLowerCase(),
-  );
-  if (pathname === '/index.html' || (match && pathname !== match[1]))
+  const normalized = pathname === '/' ? '/' : pathname.replace(/\/$/, '').toLowerCase();
+  const match = entries.find(([, path]) => path.toLowerCase() === normalized);
+  const canonical = normalized === '/en' || pathname === '/index.html' ? paths.en : match?.[1];
+  if (!canonical) return new Response(null, { status: 404, headers });
+  if (pathname !== canonical)
     return new Response(null, {
       status: 308,
-      headers: { ...headers, Location: (match?.[1] ?? '/') + search },
+      headers: { ...headers, Location: canonical + search },
     });
-  if (!root && !match) return new Response(null, { status: 404, headers });
-  const code = root ? preferred(request) : match[0];
+  const code = match[0];
   return new Response(request.method === 'HEAD' ? null : renderPage(template, code), {
     headers: {
       ...headers,
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Language': code,
-      ...(root ? { 'Cache-Control': 'private, no-store', Vary: 'Accept-Language, Cookie' } : {}),
     },
   });
 }

@@ -82,7 +82,7 @@ Cloudflare 的单一重定向规则 `Yearbit HTTPS` 仅对该子域名启用 HTT
 
 ## SSR 和搜索收录
 
-`/` 根据语言偏好 Cookie 和带权重的 `Accept-Language` 请求头返回首屏，使用 `private, no-store`。五个固定路径 `/zh-CN`、`/zh-TW`、`/en`、`/ja`、`/ko` 始终优先采用链接指定的语言。繁体中文使用语言标签 `zh-Hant`。页面标题、描述、canonical、hreflang、Open Graph、Twitter Card 和 WebApplication JSON-LD 由同一份配置生成。公开 URL 固定使用 `https://yearbit.soaring-labs.com`。浏览器接管首屏后，存档解析和海报生成仍在本地进行。
+根路径 `/` 固定为英文，旧地址 `/en` 通过 308 跳转到 `/` 并保留查询参数。其他语言使用 `/zh-CN`、`/zh-TW`、`/ja`、`/ko`。繁体中文使用语言标签 `zh-Hant`。页面标题、描述、canonical、hreflang、Open Graph、Twitter Card 和 WebApplication JSON-LD 由同一份配置生成。公开 URL 固定使用 `https://yearbit.soaring-labs.com`。浏览器接管首屏后，存档解析和海报生成仍在本地进行。
 
 `npm run web` 使用同一渲染函数在 Node 上预览。要检查 Cloudflare 的路由和模板打包，在 `npm run build` 后运行以下本地命令。
 
@@ -96,6 +96,6 @@ npm run verify:site -- --worker
 
 ## 多语言
 
-网页支持简体中文、繁體中文、English、日本語、한국어。首次访问按浏览器语言列表选择，未匹配时使用英语。首页音效旁的语言菜单可即时切换，选择保存在本机的 `yearbit.language` 中，并写入仅含语言代码的 `yearbit_language` Cookie，供下次访问根路径时选用，刷新清除年报时不影响语言偏好。独立的定位工具使用终端语言环境。
+网页支持简体中文、繁體中文、English、日本語、한국어。语言由 URL 决定，不受浏览器语言或历史偏好影响。首页语言菜单即时切换语言和路径，保留查询参数和片段。独立的定位工具使用终端语言环境。
 
 简体中文原文用作翻译键，其他四份词典位于 `web/{zh-Hant,en,ja,ko}.mjs`。翻译在本地完成。统计与存档仍保留原始数据，`localize-report.mjs` 负责适配已有报告的日记、徽章与项目描述。修改报告句式时保留旧格式，并运行 `node --test test/i18n.test.mjs` 检查词条、插值、报告切换与解锁边界。

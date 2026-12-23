@@ -6,7 +6,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { locatorFile } from '../dist/site/web/version.mjs';
 
-import { origin as publicOrigin, paths, metadata, copy } from './site.mjs';
+import { origin as publicOrigin, paths, metadata, copy, sharePath } from './site.mjs';
 import { translate } from './i18n.mjs';
 const site = fileURLToPath(new URL('../dist/site/', import.meta.url));
 const worker = process.argv.includes('--worker');
@@ -71,15 +71,14 @@ try {
   ])
     assert.equal((await fetch(origin + path)).status, 404, path);
   assert.equal((await fetch(origin, { method: 'POST', body: 'test' })).status, 405);
-  const root = await fetch(origin, { headers: { 'Accept-Language': 'ko-KR, en;q=0.5' } });
-  assert.equal(root.headers.get('content-language'), 'ko');
-  assert.match(root.headers.get('cache-control'), /no-store/);
-  assert.equal(
-    (await fetch(origin, { headers: { cookie: 'yearbit_language=ja' } })).headers.get(
-      'content-language',
-    ),
-    'ja',
-  );
+  const root = await fetch(origin, {
+    headers: { 'Accept-Language': 'ko-KR', cookie: 'yearbit_language=ja' },
+    redirect: 'error',
+  });
+  assert.equal(root.headers.get('content-language'), 'en');
+  const legacy = await fetch(origin + '/en?from=share', { redirect: 'manual' });
+  assert.equal(legacy.status, 308);
+  assert.equal(new URL(legacy.headers.get('location'), origin).href, origin + '/?from=share');
   const map = await (await fetch(origin + '/sitemap.xml')).text();
   assert.ok(
     (await (await fetch(origin + '/robots.txt')).text()).includes(
@@ -106,7 +105,7 @@ try {
     assert.ok(page.includes('<meta name="twitter:image" content="' + meta.image + '"'));
     assert.equal((page.match(/<link rel="alternate" hreflang=/g) || []).length, 6);
     assert.doesNotMatch(page, /{{|snapshot\.json|\/Users\//);
-    const card = await readFile(join(site, 'share', path.slice(1) + '.png'));
+    const card = await readFile(join(site, sharePath(code)));
     assert.equal(card.readUInt32BE(16), 1200);
     assert.equal(card.readUInt32BE(20), 630);
   }

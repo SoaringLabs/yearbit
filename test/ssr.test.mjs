@@ -9,18 +9,21 @@ const template = readFileSync(new URL('../web/index.html', import.meta.url), 'ut
 const get = (route, headers = {}, method = 'GET') =>
   handlePage(new Request('https://untrusted.example' + route, { headers, method }), template);
 
-test('root negotiates by preference and language quality, and is never shared', () => {
-  for (const [lang, cookie, expected] of [
-    ['ja;q=0.3, en;q=0.7, zh-HK;q=0.9', '', 'zh-Hant'],
-    ['ja;q=0, ko-KR;q=0.4', '', 'ko'],
-    ['es, fr', '', 'en'],
-    ['ja', 'other=x; yearbit_language=zh-CN', 'zh-CN'],
-    ['en', 'yearbit_language=invalid', 'en'],
-  ]) {
-    const response = get('/', { 'Accept-Language': lang, Cookie: cookie });
-    assert.equal(response.headers.get('Content-Language'), expected);
-    assert.match(response.headers.get('Cache-Control'), /no-store/);
-    assert.match(response.headers.get('Vary'), /Accept-Language, Cookie/);
+test('English owns / regardless of language headers or previous preferences', async () => {
+  const response = get('/?from=share', {
+    'Accept-Language': 'zh-CN,ja;q=0.9',
+    Cookie: 'yearbit_language=ko',
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Content-Language'), 'en');
+  assert.equal(response.headers.get('Vary'), null);
+  assert.equal(metadata('en').url, origin + '/');
+  assert.equal(metadata('en').image, origin + '/share/en.png');
+  assert.ok((await response.text()).includes('<html lang="en">'));
+  for (const path of ['/en', '/EN/']) {
+    const old = get(path + '?from=share');
+    assert.equal(old.status, 308);
+    assert.equal(old.headers.get('Location'), '/?from=share');
   }
 });
 test('each language has a real first screen, metadata, alternate links and localized controls before JS', async () => {

@@ -12,22 +12,6 @@ export const languages = {
   ko: '한국어',
 };
 const dictionaries = { en, ja, ko, 'zh-Hant': traditional };
-const preference = 'yearbit.language';
-
-export function resolveLanguage(tags, saved) {
-  if (Object.hasOwn(languages, saved)) return saved;
-  for (const tag of tags) {
-    const [lang, ...parts] = tag.toLowerCase().split('-');
-    if (lang === 'zh') {
-      const hant =
-        parts.includes('hant') ||
-        (!parts.includes('hans') && parts.some((x) => ['tw', 'hk', 'mo'].includes(x)));
-      return hant ? 'zh-Hant' : 'zh-CN';
-    }
-    if (Object.hasOwn(languages, lang)) return lang;
-  }
-  return 'en';
-}
 
 // Workers and the local CLI produce canonical, language-independent snapshots.
 export let locale = 'zh-CN';
@@ -79,13 +63,8 @@ export function localDate(value) {
 }
 
 if (typeof document !== 'undefined' && document.body?.hasAttribute('data-import')) {
-  const explicit = Object.keys(paths).find((code) => paths[code] === location.pathname);
-  let saved;
-  try {
-    saved = localStorage.getItem(preference);
-  } catch {}
-  // A shared link always wins. The root also supports preferences saved before SSR.
-  locale = explicit ?? (Object.hasOwn(paths, saved) ? saved : document.documentElement.lang);
+  // The Worker renders the language for this URL before hydration.
+  locale = document.documentElement.lang;
   onLanguageChange(() => {
     syncMetadata(locale);
     for (const el of document.querySelectorAll('[data-copy]'))
@@ -97,16 +76,6 @@ if (typeof document !== 'undefined' && document.body?.hasAttribute('data-import'
 
 export function chooseLanguage(code) {
   if (!Object.hasOwn(paths, code)) return;
-  try {
-    localStorage.setItem(preference, code);
-  } catch {}
-  try {
-    document.cookie =
-      'yearbit_language=' +
-      code +
-      '; Path=/; Max-Age=31536000; SameSite=Lax' +
-      (location.protocol === 'https:' ? '; Secure' : '');
-  } catch {}
   history.replaceState(history.state, '', paths[code] + location.search + location.hash);
   setLanguage(code);
 }

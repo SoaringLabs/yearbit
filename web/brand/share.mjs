@@ -3,7 +3,7 @@ import { openSync } from 'fontkit';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { descriptions, paths } from '../site.mjs';
+import { descriptions, paths, sharePath } from '../site.mjs';
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 mkdirSync('share', { recursive: true });
 const room = readFileSync('../../rooms.png').toString('base64');
@@ -33,7 +33,7 @@ function pixelLine(text, centerY, color, shadow = false) {
   return (shadow ? draw(baseline + 3, '#101937') : '') + draw(baseline, color);
 }
 const platforms = pixelLine('Codex + Claude Code', 255, '#27152d');
-for (const [code, path] of Object.entries(paths)) {
+for (const code of Object.keys(paths)) {
   const caption = descriptions[code][2];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630">
     <image width="1260" height="1890" x="-30" xlink:href="data:image/png;base64,${room}"/>
@@ -46,5 +46,5 @@ for (const [code, path] of Object.entries(paths)) {
       ${platforms}
     </g>
   </svg>`;
-  execFileSync('rsvg-convert', ['-o', 'share' + path + '.png'], { input: svg });
+  execFileSync('rsvg-convert', ['-o', sharePath(code).slice(1)], { input: svg });
 }

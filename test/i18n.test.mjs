@@ -2,7 +2,7 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { unitLabel, languages, resolveLanguage, setLanguage, t, localDate } from '../web/i18n.mjs';
+import { unitLabel, languages, chooseLanguage, setLanguage, t, localDate } from '../web/i18n.mjs';
 import en from '../web/en.mjs';
 import ja from '../web/ja.mjs';
 import ko from '../web/ko.mjs';
@@ -16,13 +16,23 @@ import { settlement, layouts } from '../web/settlement.mjs';
 import { stories } from '../web/stories.mjs';
 
 afterEach(() => setLanguage('zh-CN'));
-test('language selection respects explicit preference, script, region and fallback order', () => {
-  assert.equal(resolveLanguage(['ja-JP'], 'ko'), 'ko');
-  assert.equal(resolveLanguage(['zh-Hans-HK']), 'zh-CN');
-  for (const tag of ['zh-TW', 'zh-HK', 'zh-MO', 'zh-Hant-US'])
-    assert.equal(resolveLanguage([tag]), 'zh-Hant');
-  assert.equal(resolveLanguage(['de', 'ja-JP'], 'invalid'), 'ja');
-  assert.equal(resolveLanguage(['fr-FR']), 'en');
+test('switching language keeps query and fragment and returns English to /', (ctx) => {
+  const routes = [];
+  for (const [key, value] of Object.entries({
+    location: { search: '?ref=share', hash: '#recap' },
+    history: { replaceState: (_, __, url) => routes.push(url) },
+  })) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { value, configurable: true });
+    ctx.after(() =>
+      previous ? Object.defineProperty(globalThis, key, previous) : delete globalThis[key],
+    );
+  }
+  for (const code of ['zh-CN', 'zh-Hant', 'ja', 'ko', 'en']) chooseLanguage(code);
+  assert.deepEqual(
+    routes,
+    ['/zh-CN', '/zh-TW', '/ja', '/ko', '/'].map((path) => path + '?ref=share#recap'),
+  );
 });
 test('every locale covers UI keys, static markup and the same interpolation slots', () => {
   const slots = (s) => s.match(/\{\d+\}/g)?.sort() || [];

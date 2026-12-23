@@ -1,6 +1,7 @@
 // Public URLs are independent of the incoming Host header and local preview ports.
 export const origin = 'https://yearbit.soaring-labs.com';
-export const paths = { 'zh-CN': '/zh-CN', 'zh-Hant': '/zh-TW', en: '/en', ja: '/ja', ko: '/ko' };
+export const paths = { 'zh-CN': '/zh-CN', 'zh-Hant': '/zh-TW', en: '/', ja: '/ja', ko: '/ko' };
+export const sharePath = (code) => '/share/' + (paths[code].slice(1) || 'en') + '.png';
 export const socialLocales = {
   'zh-CN': 'zh_CN',
   'zh-Hant': 'zh_TW',
@@ -40,7 +41,7 @@ export function metadata(code) {
   const [headline, description, caption] = descriptions[code];
   const title = 'Yearbit 2026 · ' + headline;
   const url = origin + paths[code];
-  const image = origin + '/share' + paths[code] + '.png';
+  const image = origin + sharePath(code);
   const alt = 'Yearbit 2026 · ' + caption + ' · Codex + Claude Code';
   return { title, url, description, image, alt, ogLocale: socialLocales[code] };
 }

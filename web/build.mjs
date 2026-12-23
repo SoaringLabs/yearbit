@@ -1,4 +1,4 @@
-import { origin, paths } from './site.mjs';
+import { origin, paths, sharePath } from './site.mjs';
 import { headers } from './render.mjs';
 import {
   readFile,
@@ -27,7 +27,7 @@ const files = [
   'rooms.png',
   'finale-art.png',
   'web/site.mjs',
-  ...Object.values(paths).map((path) => 'web/brand/share' + path + '.png'),
+  ...Object.keys(paths).map((code) => 'web/brand' + sharePath(code)),
   'web/import.css',
   'web/brand/yearbit.svg',
   'web/brand/yearbit-2026.svg',
