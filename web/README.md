@@ -16,7 +16,22 @@ npm run verify:site
 
 发布定位工具时，只打包 `locator/`，在项目根目录运行 `npm pack ./locator --pack-destination dist`。发布后核对 `npm view yearbit@latest version` 和 `npx yearbit --help`。新版本可能需要等待 npm 处理完成。
 
-上面的测试和构建通过后，在已授权的部署环境中运行以下命令。这里使用部署机上的 Wrangler 配置 `yearbit`，其他环境可替换为有权限的配置名。
+### 自动部署
+
+Cloudflare Workers Builds 连接到 `SoaringLabs/yearbit`。推送或合并到 `main` 会更新生产站点，其他分支不自动部署。构建使用仓库根目录的 `.node-version` 选择 Node.js 24。
+
+| 设置 | 值 |
+| --- | --- |
+| Worker | `yearbit` |
+| 根目录 | `/` |
+| 构建命令 | `npm test && npm run build && npm run verify:site` |
+| 部署命令 | `npx wrangler deploy` |
+
+测试、构建或本地站点校验失败时，部署命令不会运行。可在 Cloudflare 控制台的构建历史中根据提交 SHA 查看日志。构建成功后，可在对应提交的干净工作目录中运行 `npm run build && npm run verify:site -- --production` 核对线上资源。网页部署不会发布 npm 包。
+
+### 手动部署
+
+仅在需要手动发布时，从已验证的提交构建并在已授权的部署环境中运行以下命令。这里使用部署机上的 Wrangler 配置 `yearbit`，其他环境可替换为有权限的配置名。
 
 ```sh
 npx wrangler@4.166.0 deploy --dry-run --config wrangler.jsonc
