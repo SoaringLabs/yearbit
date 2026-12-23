@@ -1,6 +1,9 @@
 import { icon } from '../pixels.js';
 import { report } from '../cli/report.mjs';
 import { REPORT_YEAR, selection, dropFiles, combine, reopen, inventory, labels } from './files.mjs';
+import { readingStories } from './stories.mjs';
+import { saveRecap } from './recap.mjs';
+import { readingScore, departure, arrival } from './reading.mjs';
 import { locatorFile } from './version.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -16,12 +19,15 @@ const size = (n) =>
         ? (n / 1000).toFixed(1) + ' KB'
         : n + ' B';
 export { REPORT_YEAR };
+export { restoreRecap, clearRecap } from './recap.mjs';
 export { cast, nextPartner, loadCast, portrait, mountPartner } from '../companions.js';
 let records = [],
   job,
   worker,
   callback,
   play,
+  notes,
+  silence,
   completed;
 const command = $('command');
 const trusted =
@@ -202,7 +208,7 @@ function stop() {
   job = null;
   worker?.terminate();
   worker = null;
-  completed = null;
+  silence?.();
 }
 function reset() {
   stop();
@@ -214,18 +220,22 @@ function reset() {
   update();
   if (dialog.open) drop.focus({ preventScroll: true });
 }
-function dismiss() {
+function dismiss(enter = false) {
+  const result = completed;
+  const complete = callback;
+  completed = null;
   records = [];
   reset();
   dialog.close();
   $('adjust').onclick = null;
   callback = null;
   for (const id of ['amount', 'issues', 'story', 'reading-title']) $(id).textContent = '';
+  if (result) complete(result, enter);
 }
-$('dismiss').onclick = dismiss;
+$('dismiss').onclick = () => dismiss();
 dialog.oncancel = (e) => {
   e.preventDefault();
-  if (!$('reading').hidden) reset();
+  if (!$('reading').hidden && $('enter').hidden) reset();
   else dismiss();
 };
 $('cancel').onclick = () => {
@@ -244,10 +254,12 @@ for (const id of ['directory', 'files'])
       e.target.value = '';
     }
   };
-export function showImport({ sound, complete }) {
+export function showImport({ sound, playNotes, stopNotes, complete }) {
   if (dialog.open) return;
   callback = complete;
   play = sound;
+  notes = playNotes;
+  silence = stopNotes;
   reset();
   dialog.showModal();
   dialog.scrollTop = 0;
@@ -342,10 +354,11 @@ $('scan').onclick = () => {
       notice(errors[code] || errors.failed, true);
     }
   };
-  let lastStep = 0,
-    storyAt = -Infinity,
-    storyIndex = 0,
-    highest = 0;
+  notes(departure);
+  const { codex, claude } = inventory(records);
+  const story = readingStories({ codex, claude });
+  const step = readingScore(codex && claude, notes, performance.now());
+  let highest = 0;
   try {
     worker = new Worker(new URL('./worker.mjs', import.meta.url), { type: 'module' });
     worker.onerror = () => fail('failed');
@@ -363,34 +376,23 @@ $('scan').onclick = () => {
         return;
       }
       if (data.progress) {
-        const { done, files, bytes, total, messages, threads, days, projects, images, night } =
-          data.progress;
+        const { done, files, bytes, total } = data.progress;
         const percent = Math.min(99, Math.floor((bytes * 100) / (total || 1)));
         highest = Math.max(highest, percent);
         meter(highest);
         $('amount').textContent =
           fmt(done) + ' / ' + fmt(files) + ' 份 · ' + size(bytes) + ' / ' + size(total);
-        if (messages && performance.now() - storyAt >= 3400) {
-          const stories = [
-            '已从 ' + fmt(threads) + ' 段会话中找到 ' + fmt(messages) + ' 条消息。',
-            days > 1 && '日历上已经点亮了 ' + fmt(days) + ' 天。',
-            images > 0 && '翻出了 ' + fmt(images) + ' 张图片附件。还记得当时画了什么吗？',
-            projects > 1 && '已经走过 ' + fmt(projects) + ' 个项目，下一站会是哪里？',
-            night > 0 && '发现了 ' + fmt(night) + ' 条凌晨 0 到 5 点发出的消息。',
-          ].filter(Boolean);
-          $('story').textContent = stories[storyIndex++ % stories.length];
-          storyAt = performance.now();
-        }
-        if (Math.floor(percent / 20) > lastStep) {
-          lastStep = Math.floor(percent / 20);
-          play([392 + lastStep * 66, 659], { volume: 0.035 });
-        }
+        const now = performance.now();
+        const line = story(data.progress, now);
+        if (line) $('story').textContent = line;
+        step(highest, now);
         return;
       }
       const { coverage: c, stats, sources } = data.recap;
       worker.terminate();
       worker = null;
       completed = data.recap;
+      const saved = saveRecap(completed);
       // Only show companions with actual messages in the selected year at the finish.
       showRunners(sources.includes('Codex'), sources.includes('Claude Code'));
       meter(100);
@@ -399,19 +401,20 @@ $('scan').onclick = () => {
       $('amount').textContent = sources.join(' + ') + ' · 已读取 ' + fmt(c.read) + ' 份文件';
       $('story').textContent =
         fmt(stats.threads) + ' 段会话，' + fmt(stats.messages) + ' 条消息。准备好重温这一年了吗？';
-      const notes = [];
-      if (c.duplicates) notes.push('已合并 ' + c.duplicates + ' 份重复版本');
+      const issues = [];
+      if (c.duplicates) issues.push('已合并 ' + c.duplicates + ' 份重复版本');
       if (c.invalid || c.skipped)
-        notes.push(
+        issues.push(
           [c.skipped && c.skipped + ' 份文件', c.invalid && c.invalid + ' 条记录']
             .filter(Boolean)
             .join('、') + ' 未读取，统计可能不完整',
         );
       if (records.some((x) => x.kind === 'projects') && !sources.includes('Claude Code'))
-        notes.push('该年未识别到 Claude Code 用户消息');
+        issues.push('该年未识别到 Claude Code 用户消息');
       if (records.some((x) => x.kind !== 'projects') && !sources.includes('Codex'))
-        notes.push('该年未识别到 Codex 用户消息');
-      $('issues').textContent = notes.join(' · ');
+        issues.push('该年未识别到 Codex 用户消息');
+      if (!saved) issues.push('浏览器无法保存统计结果，关闭网页后需重新读取');
+      $('issues').textContent = issues.join(' · ');
       $('issues').classList.toggle('bad', !!(c.invalid || c.skipped));
       $('cancel').hidden = true;
       $('enter').hidden = false;
@@ -424,7 +427,8 @@ $('scan').onclick = () => {
           notice('文件可能在读取时发生了变化。请重新拖入原目录或再次选择文件，再开始读取。', true);
       };
       $('enter').focus();
-      play([523, 659, 784, 1047]);
+      silence();
+      notes(arrival);
     };
     worker.postMessage({ records });
   } catch {
@@ -432,12 +436,9 @@ $('scan').onclick = () => {
   }
 };
 $('enter').onclick = () => {
-  if (!completed) return;
-  const result = completed,
-    fn = callback;
+  if (!completed || $('enter').hidden) return;
   play([440, 587]);
-  dismiss();
-  fn(result);
+  dismiss(true);
 };
 
 export function exampleReport() {

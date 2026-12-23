@@ -3,6 +3,7 @@ import { codexSession, isGitStatus, userEvent, project } from '../cli/events.mjs
 import { report } from '../cli/report.mjs';
 import { lines } from './lines.mjs';
 import { rollout } from './files.mjs';
+import { readingFacts } from './stories.mjs';
 
 function fingerprint(text) {
   let hash = 0;
@@ -164,15 +165,11 @@ export async function scan(
   const seen = new Set(),
     commands = new Set(),
     usage = new Map(),
-    sessions = new Set(),
     sources = new Set();
-  const days = new Set(),
-    projects = new Set();
+  const facts = readingFacts();
   let bytes = 0,
     done = 0,
-    last = -Infinity,
-    images = 0,
-    night = 0;
+    last = -Infinity;
   function tick(position) {
     const t = performance.now();
     if (t - last < 160) return;
@@ -183,11 +180,9 @@ export async function scan(
       bytes: bytes + position,
       total,
       messages: data.messages.length,
-      threads: sessions.size,
-      days: days.size,
-      projects: projects.size,
-      images,
-      night,
+      commands: data.commands,
+      gitStatus: data.gitStatus,
+      ...facts.snapshot(),
     });
   }
   const missing = [];
@@ -229,19 +224,15 @@ export async function scan(
       if (seen.has(key)) continue;
       seen.add(key);
       const thread = prefix + (event.thread || entry.id);
-      sessions.add(thread);
       sources.add(prefix);
-      const date = new Date(event.t);
-      days.add(date.toDateString());
-      projects.add(event.project || entry.project);
-      if (date.getHours() < 5) night++;
-      images += event.images;
-      data.messages.push({
+      const message = {
         t: event.t,
         thread,
         project: event.project || entry.project,
         images: event.images,
-      });
+      };
+      facts.add(message, claude);
+      data.messages.push(message);
     }
     for (const cmd of entry.commands) {
       const key = prefix + cmd.key;

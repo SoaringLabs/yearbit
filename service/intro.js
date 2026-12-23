@@ -1,9 +1,9 @@
 // Room coordinates match the 1024 × 512 top tile of rooms.png.
-export function speaker(muted) {
+export function speaker(muted, invite = false) {
   const mark = muted
     ? 'M10 4h2v2h2V4h2v2h-2v2h2v2h-2V8h-2v2h-2V8h2V6h-2Z'
     : 'M10 4h1v1h1v4h-1v1h-1V8h1V6h-1ZM12 2h2v2h1v6h-1v2h-2v-1h1V9h1V5h-1V3h-1Z';
-  return '<svg viewBox="0 0 16 14" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 4h3V3h2V2h1V1h2v12H6v-1H5v-1H3v-1H0Z'+mark+'"/></svg>音效'+(muted?'关':'开');
+  return '<svg viewBox="0 0 16 14" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 4h3V3h2V2h1V1h2v12H6v-1H5v-1H3v-1H0Z'+mark+'"/></svg>'+(invite?'开启音效':muted?'音效关':'音效开');
 }
 
 const TAU = 2*Math.PI;

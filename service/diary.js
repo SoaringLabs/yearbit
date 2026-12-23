@@ -39,8 +39,8 @@ export function openDiary(grid, panel, entries, stats, play, year) {
   panel.removeAttribute('aria-live');
   panel.innerHTML = `
     <div class="overview">
-      <p><b>${stats.overview[0]}</b>，${stats.overview[1]}</p>
-      <p>从 ${stats.streakDate} 起，你连续活跃了 <b>${stats.streak} 天</b>。</p>
+      <p><b></b></p>
+      <p></p>
       <div class="hint legend"><i></i> 活跃日　<i></i> 最长连续记录　<span>${icon('star')} 星标日</span></div>
     </div>
     <div class="leaf" hidden>
@@ -60,6 +60,12 @@ export function openDiary(grid, panel, entries, stats, play, year) {
     </div>`;
   const find = (selector) => panel.querySelector(selector);
   const overview = find('.overview');
+  const [summary, streak] = overview.querySelectorAll('p');
+  summary.firstElementChild.textContent = stats.overview[0];
+  summary.append('，' + stats.overview[1]);
+  const duration = document.createElement('b');
+  duration.textContent = stats.streak + ' 天';
+  streak.append('从 ' + stats.streakDate + ' 起，你连续活跃了 ', duration, '。');
   const leaf = find('.leaf');
   const browse = find('.browse');
   const close = find('.close');

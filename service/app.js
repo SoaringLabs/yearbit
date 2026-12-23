@@ -97,6 +97,7 @@ let rhythm = false,
   choice = -1,
   opened = new Set(),
   muted = true,
+  invite = false,
   audio,
   fast = false,
   revealed = false;
@@ -129,22 +130,26 @@ function sound(scale = [392, 523, 659], { volume = 0.065, decay = 0.28 } = {}) {
 function action(id, label, cls = '') {
   return '<button class="' + cls + '" data-action="' + id + '">' + label + '</button>';
 }
+function audioControl() {
+  const prompt = invite && page === 0;
+  return action('audio', speaker(muted, prompt), prompt ? 'volume invite' : 'volume');
+}
 function nav(label = '继续', skip = true) {
   const back = action('back', icon('back') + '返回'),
-    vol = action('audio', speaker(muted), 'volume');
+    vol = audioControl();
   const route = [1, 2, 3, 4]
     .map((i) => '<i class="pip ' + (i < page ? 'done' : i === page ? 'on' : '') + '"></i>')
     .join('');
   const controls =
     page === 0
-      ? action('audio', speaker(muted), 'volume') + action('start', '<kbd>ENTER</kbd> 开始')
+      ? vol + action('start', '<kbd>ENTER</kbd> 开始')
       : (skip ? action('skip', icon('skip') + (page === 2 ? '点亮全镇' : '充满核心'), 'dim') : '') +
         action('step', '<i aria-hidden="true"></i>' + label, 'go');
   if (page === 6) {
     bar.innerHTML =
       '<div class="keys">' +
       action('reset', icon('redo') + '重玩') +
-      (webMode ? action('clear', '换存档') : '') +
+      (webMode ? action('clear', '清除并换存档') : '') +
       action('badge', icon('gem') + '切换徽章') +
       '</div><div class="keys">' +
       action(
@@ -163,7 +168,11 @@ function nav(label = '继续', skip = true) {
           (stats
             ? action('clear', icon('redo') + '清除并重新导入') +
               '<span class="dim">' +
-              (example ? '示例数据' : '截至 ' + dateStamp) +
+              (example
+                ? '示例数据'
+                : '截至 ' +
+                  dateStamp +
+                  (coverage.skipped || coverage.invalid ? ' · 部分未读取' : '')) +
               '</span>'
             : '<span class="dim">' +
               icon('lock') +
@@ -185,7 +194,7 @@ function nav(label = '继续', skip = true) {
 }
 function go(n) {
   diaryKey = undefined;
-  if (page === 1) stopCalendarSound();
+  if (page === 1) stopNotes();
   closeIntro?.();
   closeIntro = undefined;
   timers.forEach(clearTimeout);
@@ -262,9 +271,11 @@ function useReport(data) {
 function importData() {
   importer.showImport({
     sound,
-    complete(data) {
+    playNotes,
+    stopNotes,
+    complete(data, enter) {
       useReport(data);
-      go(1);
+      go(enter ? 1 : 0);
     },
   });
 }
@@ -296,23 +307,23 @@ const weekColumn = (day) => Math.floor((day + calendarOffset) / 7);
 // Four beats per phrase. A full week earns an extra coin, then the streak climbs.
 const weekNotes = [392, 494, 587, 494, 440, 587, 659, 587];
 const streakNotes = [659, 784, 880, 988];
-let calendarBus;
+let noteBus;
 
-function stopCalendarSound() {
-  if (!calendarBus) return;
-  calendarBus.gain.setTargetAtTime(0, audio.currentTime, 0.005);
-  const bus = calendarBus;
+function stopNotes() {
+  if (!noteBus) return;
+  noteBus.gain.setTargetAtTime(0, audio.currentTime, 0.005);
+  const bus = noteBus;
   setTimeout(() => bus.disconnect(), 40);
-  calendarBus = undefined;
+  noteBus = undefined;
 }
 
-function calendarSound(notes) {
+function playNotes(notes) {
   if (muted || !window.AudioContext) return;
   audio ??= new AudioContext();
   if (audio.state === 'suspended') audio.resume();
-  if (!calendarBus) {
-    calendarBus = audio.createGain();
-    calendarBus.connect(audio.destination);
+  if (!noteBus) {
+    noteBus = audio.createGain();
+    noteBus.connect(audio.destination);
   }
   const now = audio.currentTime;
   for (const [delay, hz, volume, length, bend = 1] of notes) {
@@ -326,7 +337,7 @@ function calendarSound(notes) {
     gain.gain.linearRampToValueAtTime(volume, t + 0.003);
     gain.gain.linearRampToValueAtTime(volume * 0.77, t + 0.016);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    osc.connect(gain).connect(calendarBus);
+    osc.connect(gain).connect(noteBus);
     osc.start(t);
     osc.stop(t + length);
   }
@@ -337,21 +348,21 @@ function weekTick(column, day) {
   const active = dates.slice(Math.max(0, end - 7), end).split('1').length - 1;
   if (day >= stats.streakStart && day < stats.streakStart + stats.streak) {
     const pitch = streakNotes[Math.floor((day - stats.streakStart) / 7) % streakNotes.length];
-    calendarSound([
+    playNotes([
       [0, pitch, 0.094, 0.105, 0.72],
       [0.042, pitch * 1.5, 0.046, 0.081],
     ]);
     return;
   }
   if (!active) {
-    calendarSound([[0, column % 2 ? 247 : 294, 0.067, 0.075, 1.45]]);
+    playNotes([[0, column % 2 ? 247 : 294, 0.067, 0.075, 1.45]]);
     return;
   }
   const pitch = weekNotes[(column - 1) % weekNotes.length];
   const notes = [[0, pitch, 0.072 + active * 0.003, 0.095, 0.68]];
   if (active === 7) notes.push([0.044, pitch * 2, 0.05, 0.075]);
   else if (column % 4 === 1) notes.push([0, pitch / 2, 0.06, 0.116]);
-  calendarSound(notes);
+  playNotes(notes);
 }
 function time() {
   progress = 0;
@@ -422,20 +433,20 @@ function lightDays(to) {
   progress = to;
   $('#days').textContent = dates.slice(0, to).split('1').length - 1;
   if (to === dates.length) {
-    calendarSound([
+    playNotes([
       [0, 784, 0.092, 0.13],
       [0.076, 988, 0.087, 0.13],
       [0.152, 1175, 0.079, 0.15],
       [0.244, 1568, 0.061, 0.31],
       [0.244, 784, 0.063, 0.37],
     ]);
-    diaryKey = openDiary($('#calendar'), $('.storyline'), diary, stats, calendarSound, year);
+    diaryKey = openDiary($('#calendar'), $('.storyline'), diary, stats, playNotes, year);
     nav('看看一天的节奏', false);
   }
 }
 function clockView() {
   diaryKey = undefined;
-  stopCalendarSound();
+  stopNotes();
   rhythm = true;
   scene.classList.add('rhythm');
   scene.innerHTML =
@@ -515,7 +526,13 @@ function visit(i) {
   });
   let [months, name, story] = projects[i];
   $('.mapNote').innerHTML =
-    '<h2><em>' + months + '</em>　' + escapeText(name) + '</h2><p>' + escapeText(story) + '</p>';
+    '<h2><em>' +
+    escapeText(months) +
+    '</em>　' +
+    escapeText(name) +
+    '</h2><p>' +
+    escapeText(story) +
+    '</p>';
   $('.mapNote').animate(
     [{ opacity: 0.1, transform: 'translateY(6px)' }, { opacity: 1 }],
     motion ? 450 : 0,
@@ -613,7 +630,7 @@ function showChest() {
       chest(i, open) +
       (open ? icon(gems[i]) : '') +
       '</span><span class="nameplate">' +
-      (open ? badges[i][1] : labels[i]) +
+      escapeText(open ? badges[i][1] : labels[i]) +
       '</span>';
   });
   $('.award').innerHTML =
@@ -621,7 +638,7 @@ function showChest() {
       ? '<p class="hint">点击宝箱，或按 1 – 4 选择</p>'
       : '<h2>已佩戴　<em>' +
         icon(gems[choice]) +
-        badges[choice][1] +
+        escapeText(badges[choice][1]) +
         '</em></h2><p>' +
         escapeText(badges[choice][2]) +
         '</p>';
@@ -698,7 +715,7 @@ function finishReveal() {
   revealed = true;
   scene.classList.add('revealed');
   $('.art img').style.filter = 'none';
-  $('.revealText h2').innerHTML = '<em>' + title + '</em>';
+  $('.revealText h2').innerHTML = '<em>' + escapeText(title) + '</em>';
   spark(510, 60, 75);
   sound([392, 523, 659, 784, 1046]);
   nav('查看年度角色卡', false);
@@ -906,9 +923,25 @@ function next() {
 function dispatch(id) {
   if (id === 'audio') {
     muted = !muted;
-    if (muted) stopCalendarSound();
-    bar.querySelector('[data-action=audio]').innerHTML = speaker(muted);
-    sound();
+    invite = false;
+    if (muted) stopNotes();
+    if (webMode) {
+      try {
+        localStorage.setItem('yearbit.sound', muted ? 'off' : 'on');
+      } catch {
+        // Continue with the in-memory choice.
+      }
+    }
+    for (const button of document.querySelectorAll('[data-action=audio]')) {
+      button.classList.remove('invite');
+      button.innerHTML = speaker(muted);
+    }
+    if (!muted)
+      playNotes([
+        [0, 392, 0.05, 0.32],
+        [0.11, 494, 0.05, 0.32],
+        [0.22, 784, 0.06, 0.48],
+      ]);
     return;
   }
   if (id === 'previous-partner' || id === 'next-partner') {
@@ -925,6 +958,7 @@ function dispatch(id) {
     useReport(importer.exampleReport());
     go(1);
   } else if (id === 'clear') {
+    importer.clearRecap();
     useReport(null);
     go(0);
     importData();
@@ -1045,7 +1079,21 @@ function paint(t) {
   requestAnimationFrame(paint);
 }
 if (window.self !== window.top) document.body.classList.add('embed');
-useReport(webMode ? null : await loadYear());
+if (webMode) {
+  let preference;
+  try {
+    preference = localStorage.getItem('yearbit.sound');
+  } catch {
+    // Storage is optional.
+  }
+  muted = preference !== 'on';
+  invite = !preference;
+  const toggle = $('#import-audio');
+  toggle.innerHTML = speaker(muted, invite);
+  toggle.classList.toggle('invite', invite);
+  toggle.onclick = () => dispatch('audio');
+  useReport(importer.restoreRecap(performance.getEntriesByType('navigation')[0]?.type));
+} else useReport(await loadYear());
 go(0);
 if (webMode)
   importer.onDropFromHome(() => {

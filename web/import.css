@@ -69,6 +69,37 @@
   border-bottom: 2px solid var(--edge);
   font-size: 16px;
 }
+#importer #import-audio {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  font-size: 15px;
+}
+#import-audio svg {
+  width: 17px;
+  fill: currentColor;
+}
+.intro ~ #bar .volume.invite,
+#importer #import-audio.invite {
+  color: #ffda7b;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .invite svg {
+    animation: listen 1.6s steps(4) 3;
+  }
+  @keyframes listen {
+    15%,
+    45% {
+      transform: translateY(-0.22em);
+    }
+    30%,
+    60% {
+      transform: none;
+    }
+  }
+}
 #status {
   display: flex;
   align-items: center;
@@ -95,7 +126,7 @@
 #importer button:focus-visible {
   outline: 2px solid #fff7bf;
 }
-#importer button:hover {
+#importer button:where(:not(.primary)):hover {
   color: white;
 }
 #importer #dismiss {
@@ -468,6 +499,11 @@
   }
   #importer header {
     padding: 1px 10px 1px 14px;
+    letter-spacing: 0;
+    gap: 3px;
+  }
+  #status {
+    gap: 4px;
   }
   #importer h2 {
     font-size: 24px;
@@ -559,6 +595,14 @@
     height: 18cqw;
     font-size: 3.6cqw;
     padding: 0 4cqw;
+  }
+  .intro ~ #bar button.volume {
+    font-size: 3.6cqw;
+    gap: 1.4cqw;
+  }
+  #bar .volume svg {
+    width: 3.9cqw;
+    height: 3.6cqw;
   }
   .intro ~ #bar .dim,
   .intro ~ #bar button[data-action='start'] {

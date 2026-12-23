@@ -32,7 +32,9 @@
     </main>
     <dialog id="importer" aria-labelledby="import-title">
       <header>
-        <span id="status"></span><button id="dismiss" aria-label="关闭导入">×</button>
+        <span id="status"></span>
+        <button id="import-audio" data-action="audio"></button>
+        <button id="dismiss" aria-label="关闭导入">×</button>
       </header>
       <section id="select">
         <h2 id="import-title">选择 2026 年度存档</h2>
@@ -133,6 +135,7 @@
           ><span id="summary" role="status">支持 Codex 和 Claude Code</span>
         </div>
         <p id="notice" role="status"></p>
+        <small>读完后，统计结果（含项目名）会保存在此浏览器。刷新页面即可清除。</small>
         <div class="row bottom">
           <span class="local"></span><button class="primary" id="scan" disabled>开始读取 ▶</button>
         </div>
@@ -165,7 +168,7 @@
             按本机时区统计所选文件中 2026 年的记录。消息尽量排除工具结果与自动任务。命令和 Token
             包含子代理，估算用量仅供回顾。项目按末级目录或仓库名归类。
           </p>
-          <p>浏览时会显示项目名，保存的角色卡默认隐藏项目名。刷新网页会清除本次报告。</p>
+          <p>保存的角色卡默认隐藏项目名。刷新网页或清除并重新导入可删除本机报告。</p>
         </details>
         <div class="row bottom">
           <span class="local"></span><button id="cancel">取消读取</button
