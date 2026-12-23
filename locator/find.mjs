@@ -120,7 +120,13 @@ async function inspect(folder, tool) {
   return info;
 }
 
-export async function locate({ home = homedir(), env = process.env, extra = {}, running } = {}) {
+export async function locate({
+  home = homedir(),
+  env = process.env,
+  extra = {},
+  running,
+  translate = (key) => key,
+} = {}) {
   const candidates = new Map();
   const pairs = new Map();
   const warnings = [];
@@ -143,14 +149,14 @@ export async function locate({ home = homedir(), env = process.env, extra = {}, 
         try {
           canonical = await realpath(path);
         } catch (err) {
-          if (err.code !== 'ENOENT') warnings.push('无法访问 ' + path);
+          if (err.code !== 'ENOENT') warnings.push(translate('无法访问') + ' ' + path);
           continue;
         }
         const key = tool + ':' + canonical;
         let item = candidates.get(key);
         if (!item) {
           const info = await inspect(canonical, tool);
-          if (info.skipped) warnings.push('部分文件或目录无法读取 ' + path);
+          if (info.skipped) warnings.push(translate('部分文件或目录无法读取') + ' ' + path);
           item = { tool, kind, path: canonical, sources: [], ...info };
           candidates.set(key, item);
         }
@@ -165,7 +171,9 @@ export async function locate({ home = homedir(), env = process.env, extra = {}, 
         pairs.set(found[0].path, found);
       }
       if (!found.length && source !== '默认目录' && source !== '进程线索')
-        warnings.push(source + ' 未找到匹配的存档，请检查 ' + resolve(root));
+        warnings.push(
+          translate(source) + ' ' + translate('未找到匹配的存档，请检查') + ' ' + resolve(root),
+        );
     }
   }
   const folders = [...candidates.values()]

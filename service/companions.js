@@ -1,15 +1,38 @@
+import { t, onLanguageChange } from '../web/i18n.mjs';
 import { drawIcon, gems } from './pixels.js';
 
-// Order matches the 2×2 atlas. Pin positions are relative to a 627px tile.
-export const cast = [
-  { title: '长跑型造物者', name: '晨光信使', pin: [172, 394] },
-  { title: '专注型造物者', name: '晶石工匠', pin: [408, 382] },
-  { title: '探索型造物者', name: '星图探险家', pin: [91, 370] },
-  { title: '像素造物者', name: '像素魔法师', pin: [330, 334] },
-];
+import { titles } from '../cli/profile.mjs';
+export let cast;
+onLanguageChange(() => {
+  const names = [
+    '晨光信使',
+    '晶石工匠',
+    '星图探险家',
+    '像素魔法师',
+    '月影守夜人',
+    '闪电飞驰者',
+    '齿轮机械师',
+    '星舰指挥官',
+    '彩虹画师',
+    '云端学者',
+    '花园旅人',
+    '凤凰骑士',
+  ];
+  const pins = [
+    [172, 394],
+    [408, 382],
+    [91, 370],
+    [330, 334],
+  ];
+  cast = titles.map((key, id) => ({
+    title: t(key),
+    name: t(names[id]),
+    pin: pins[id] ?? [90, 455],
+  }));
+});
 
-export function nextPartner(index, step) {
-  return (index + step + cast.length) % cast.length;
+export function nextPartner(index, step, matches) {
+  return matches[(matches.indexOf(index) + step + matches.length) % matches.length];
 }
 
 let loading;
@@ -56,7 +79,7 @@ export function portrait(image, index, choice, color) {
   ctx.drawImage(
     image,
     (index % 2) * side,
-    Math.floor(index / 2) * side,
+    Math.floor((index % 4) / 2) * side,
     side,
     side,
     0,
@@ -75,9 +98,9 @@ export function mountPartner(container, canvas, index, interactive) {
   if (!container.querySelector('.partner-name')) {
     container.innerHTML =
       '<div class="partner-name">' +
-      (interactive ? arrow('previous-partner', '上一位搭档') : '') +
+      (interactive ? arrow('previous-partner', t('上一位搭档')) : '') +
       '<span aria-live="polite"></span>' +
-      (interactive ? arrow('next-partner', '下一位搭档') : '') +
+      (interactive ? arrow('next-partner', t('下一位搭档')) : '') +
       '</div>';
   }
   container.querySelector('canvas')?.remove();

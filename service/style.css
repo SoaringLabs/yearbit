@@ -1315,3 +1315,8 @@ h2 em {
 }
 .journal .entry {min-width:0}
 .intro .go:disabled {cursor: progress}
+
+html:not(:lang(zh)) #bar .keys { gap: 1.45cqw; }
+html:not(:lang(zh)) #bar button,
+html:not(:lang(zh)) #bar .dim { font-size: 1.45cqw; }
+html:lang(en) .start p { font-size: 2.25cqw; }

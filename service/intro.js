@@ -1,9 +1,10 @@
+import { t } from '../web/i18n.mjs';
 // Room coordinates match the 1024 × 512 top tile of rooms.png.
 export function speaker(muted, invite = false) {
   const mark = muted
     ? 'M10 4h2v2h2V4h2v2h-2v2h2v2h-2V8h-2v2h-2V8h2V6h-2Z'
     : 'M10 4h1v1h1v4h-1v1h-1V8h1V6h-1ZM12 2h2v2h1v6h-1v2h-2v-1h1V9h1V5h-1V3h-1Z';
-  return '<svg viewBox="0 0 16 14" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 4h3V3h2V2h1V1h2v12H6v-1H5v-1H3v-1H0Z'+mark+'"/></svg>'+(invite?'开启音效':muted?'音效关':'音效开');
+  return '<svg viewBox="0 0 16 14" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 4h3V3h2V2h1V1h2v12H6v-1H5v-1H3v-1H0Z'+mark+'"/></svg>'+(invite?t('开启音效'):muted?t('音效关'):t('音效开'));
 }
 
 const TAU = 2*Math.PI;
@@ -260,17 +261,17 @@ export function mountIntro(scene,bar,image,sound) {
     scene.append(el);
     return el;
   };
-  const lamp=prop('台灯',155,234,97,69,el=>{
+  const lamp=prop(t('台灯'),155,234,97,69,el=>{
     state.lamp=!state.lamp;
     el.setAttribute('aria-pressed',String(state.lamp));
     sound(state.lamp?[523,784]:[392,262]);
   });
   lamp.setAttribute('aria-pressed','true');
-  prop('摸摸橘猫',540,380,95,54,()=>{
+  prop(t('摸摸橘猫'),540,380,95,54,()=>{
     state.wakeUntil=now()+2050;
     sound([587,698,659]);
   });
-  const bot=prop('和机器人打招呼',655,333,73,103,()=>{
+  const bot=prop(t('和机器人打招呼'),655,333,73,103,()=>{
     state.heartUntil=now()+1150;
     state.blinkUntil=state.heartUntil+120;
     sound([659,988,1318,988]);

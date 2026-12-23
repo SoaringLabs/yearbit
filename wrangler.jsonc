@@ -1,6 +1,8 @@
 {
   "name": "yearbit",
   "compatibility_date": "2026-12-01",
+  "main": "web/edge.mjs",
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }],
   "workers_dev": false,
   "preview_urls": false,
   "routes": [

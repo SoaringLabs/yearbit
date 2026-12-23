@@ -1,15 +1,17 @@
+import { t } from './i18n.mjs';
 import { drawIcon } from '../pixels.js';
-import { defaultLayout, layouts } from './settlement.mjs';
+import { defaultFormat, defaultLayout, formats, layouts, posterFilename } from './settlement.mjs';
 import { worlds } from './worlds.mjs';
 
-// Draw in a 1024-unit coordinate system. The live stage is 2:1, saved posters are 16:9.
+// Draw landscape posters in a 1024-unit coordinate system (live stage 2:1, saved 16:9)
+// and portrait posters natively at 1080 × 1440 (3:4).
 const mint = '#99ffdd',
   cream = '#fff4d6',
   gold = '#ffda83',
   ice = '#cadff7',
   lilac = '#e2ceff';
 const tones = [mint, '#8adfff', gold, lilac];
-function pens(ctx) {
+function pens(ctx, canvasWidth = 1024, canvasHeight = 1200) {
   function rect(x, y, w, h, color) {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
@@ -42,6 +44,13 @@ function pens(ctx) {
     }
     ctx.restore();
   }
+  function measure(value, size, max = canvasWidth - 34) {
+    ctx.save();
+    ctx.font = size + 'px "Fusion Pixel", monospace';
+    const width = Math.min(max, ctx.measureText(value).width);
+    ctx.restore();
+    return width;
+  }
   function text(value, x, y, size, color = cream, align = 'left', max = 990, outline = 0) {
     ctx.save();
     ctx.font = size + 'px "Fusion Pixel", monospace';
@@ -59,10 +68,10 @@ function pens(ctx) {
     ctx.restore();
     return width;
   }
-  function shade(x1, y1, x2, y2, stops) {
+  function shade(x1, y1, x2, y2, stops, x = 0, y = 0, w = canvasWidth, h = canvasHeight) {
     const gradient = ctx.createLinearGradient(x1, y1, x2, y2);
     for (const [at, color] of stops) gradient.addColorStop(at, color);
-    rect(0, 0, 1024, 1200, gradient);
+    rect(x, y, w, h, gradient);
   }
   function icon(key, x, y, size, color) {
     drawIcon(ctx, key, x, y, size / 12, color);
@@ -73,7 +82,7 @@ function pens(ctx) {
     ctx.drawImage(medal(key, color, ribbon), x, y, size, size);
     ctx.restore();
   }
-  return { rect, box, text, shade, icon, stamp };
+  return { rect, box, measure, text, shade, icon, stamp };
 }
 
 // Paint the sprite on an integer grid first, so even a scaled poster has crisp edges.
@@ -203,29 +212,21 @@ function panorama(p, data, hero, height, mobile) {
     [1, '#03082933'],
   ]);
   text(data.brand, 512, 29 * scale, 18 * scale, mint, 'center', 750, 3);
-  const size = 54 * scale;
-  const split = 512 - 22 * scale;
   for (const [dy, color] of [
-    [6, '#4e3154'],
+    [5, '#4e3154'],
     [0, cream],
-  ]) {
-    text(
-      data.level,
-      split - 19 * scale,
-      78 * scale + dy,
-      size,
-      dy ? color : gold,
-      'right',
-      174 * scale,
-      dy ? 7 : 2,
-    );
-    text(data.name, split, 78 * scale + dy, size, color, 'left', 220 * scale, dy ? 7 : 2);
-  }
-  const w = 250 * scale;
-  box(512 - w / 2, 115 * scale, w, 32 * scale, '#070e31dd');
-  text(data.title, 512, 131 * scale, 20 * scale, gold, 'center', 175 * scale);
-  for (const dir of [-1, 1])
-    rect(512 + (dir === 1 ? 90 : -114) * scale, 131 * scale, 24 * scale, 2, cream);
+  ])
+    text(data.heading, 512, 76 * scale + dy, 46 * scale, color, 'center', 900, dy ? 7 : 3);
+  const world = data.level + '  ' + data.name;
+  const font = 20 * scale;
+  const left = p.measure(world, font, 225 * scale),
+    right = p.measure(data.title, font, 225 * scale);
+  const width = left + right + 70 * scale;
+  const edge = 512 - width / 2;
+  box(edge, 111 * scale, width, 34 * scale, '#070e31dd');
+  text(world, edge + 20 * scale, 128 * scale, font, gold, 'left', left);
+  rect(edge + left + 34 * scale, 121 * scale, 2 * scale, 14 * scale, '#8c92a8');
+  text(data.title, edge + left + 50 * scale, 128 * scale, font, cream, 'left', right);
   const x = mobile ? 286 : 147,
     floor = mobile ? 654 : height - 42;
   hero(x, floor, mobile ? 302 : 164);
@@ -250,8 +251,19 @@ function statistics(p, data, height, mobile) {
     const s = mobile ? 2 : 1;
     if (col) rect(cx - width / 2, top + 12 * s, 1.5, 42 * s, '#334d71');
     text(value, cx, top + 22 * s, 30 * s, i < 2 ? cream : tones[i], 'center', width - 14);
-    icon(key, cx - (i === 2 ? 51 : 44) * s, top + 43 * s, 13 * s, tones[i]);
-    text(label, cx + 9 * s, top + 50 * s, 16 * s, ice, 'center');
+    // Center the icon and translated label as one line under the value.
+    const iconSize = 13 * s;
+    const leading = iconSize + 7 * s;
+    const labelWidth = text(
+      label,
+      cx + leading / 2,
+      top + 50 * s,
+      16 * s,
+      ice,
+      'center',
+      width - leading - 14 * s,
+    );
+    icon(key, cx - (leading + labelWidth) / 2, top + 43 * s, iconSize, tones[i]);
   });
 }
 
@@ -269,15 +281,15 @@ function dossier(p, data, hero) {
   hero(218, 493, 341);
   box(36, 508, 370, 46, '#081938ed', '#607fa9');
   icon('gem', 73, 523, 17, mint);
-  text('随行搭档', 101, 531, 19, ice);
-  text(data.companion, 222, 531, 26);
+  text(t('随行搭档'), 101, 531, 19, ice);
+  text(data.companion, 222, 531, 26, cream, 'left', 205);
   box(444, 20, 560, 536, '#0b1a3afa', '#84a3d5');
   rect(450, 26, 548, 524, '#14284c');
   rect(452, 28, 544, 520, '#0b1936');
   for (const x of [455, 986]) for (const y of [31, 539]) rect(x, y, 6, 6, gold);
   icon('crown', 473, 48, 17, mint);
-  text('年度角色档案', 499, 57, 18, mint);
-  text(data.title, 472, 103, 40);
+  text(data.heading, 499, 57, 25, mint, 'left', 474);
+  text(data.title, 472, 103, 40, cream, 'left', 505);
   for (let x = 474; x < 971; x += 9) rect(x, 142, 5, 2, '#5376a4');
   data.metrics.forEach(({ label, value, icon: key }, i) => {
     const x = 471 + (i % 2) * 260,
@@ -287,7 +299,7 @@ function dossier(p, data, hero) {
     text(label, x + 43, y + 27, 18, ice);
     text(value, x + 17, y + 73, 36, i < 2 ? cream : tones[i], 'left', 214);
   });
-  text('年度荣誉', 471, 427, 17, ice);
+  text(t('年度荣誉'), 471, 427, 17, ice);
   rect(566, 426, 410, 1, '#466895');
   data.honors.forEach(({ label, name, icon: key, color }, i) => {
     const x = 471 + i * 260;
@@ -323,15 +335,11 @@ function souvenir(p, data, hero) {
       rect(x, y, x === 15 ? 16 : -16, y === 15 ? 3 : -3, gold);
       rect(x, y, x === 15 ? 3 : -3, y === 15 ? 16 : -16, gold);
     }
-  box(382, 3, 260, 26, '#030b25ed');
-  text(data.brand, 512, 16, 16, gold, 'center', 252);
-  text('ANNUAL PIXEL LOG', 36, 58, 16, mint);
-  text(data.name, 34, 112, 57, '#573b49', 'left', 228, 5);
-  text(data.name, 34, 107, 57, cream, 'left', 228);
-  box(277, 79, 66, 54, '#9d3327', gold, 3);
-  text('WORLD', 310, 92, 12, cream, 'center');
-  text(data.level, 310, 116, 21, cream, 'center');
-  text(data.title, 36, 164, 27, gold, 'left', 380, 3);
+  text(data.brand, 36, 51, 18, mint, 'left', 470, 3);
+  text(data.heading, 34, 102, 43, '#573b49', 'left', 475, 5);
+  text(data.heading, 34, 97, 43, cream, 'left', 475, 3);
+  text(data.level + '  ' + data.name, 36, 149, 25, gold, 'left', 380, 3);
+  text(data.title, 36, 189, 25, cream, 'left', 380, 3);
   const token = data.metrics[2].value;
   const tokenWidth = text(token, 35, 353, 49, gold, 'left', 249, 4);
   text('TOKEN', 51 + tokenWidth, 362, 20, cream, 'left', 108, 3);
@@ -350,12 +358,203 @@ function souvenir(p, data, hero) {
   });
   hero(531, 548, 157);
   box(472, 349, 118, 27, '#07122bea', '#76bfc9');
-  text(data.companion, 531, 363, 17, cream, 'center');
+  text(data.companion, 531, 363, 17, cream, 'center', 110);
   for (let y = 380; y < 391; y += 5) rect(530, y, 2, 3, mint);
 }
 
-export function drawPoster(canvas, art, style, { live = false, mobile = false } = {}) {
+function portraitPoster(p, data, hero) {
+  const { text, measure, rect, box, icon, shade, stamp } = p;
+  // Base lower backdrop beneath the 760px world stage.
+  shade(
+    0,
+    760,
+    0,
+    1440,
+    [
+      [0, '#050a21'],
+      [1, '#081331'],
+    ],
+    0,
+    760,
+    1080,
+    680,
+  );
+  // Atmospheric sky scrim for header legibility and seamless horizon blend into the card.
+  shade(
+    0,
+    0,
+    0,
+    260,
+    [
+      [0, '#030829b8'],
+      [0.55, '#03082940'],
+      [1, '#03082900'],
+    ],
+    0,
+    0,
+    1080,
+    260,
+  );
+  shade(
+    0,
+    590,
+    0,
+    760,
+    [
+      [0, '#050a2100'],
+      [0.68, '#050a21d0'],
+      [1, '#050a21'],
+    ],
+    0,
+    590,
+    1080,
+    170,
+  );
+
+  // Outer commemorative pixel frame + gilded corner brackets.
+  for (const y of [24, 1415]) rect(24, y, 1032, 1, '#ffdf9766');
+  for (const x of [24, 1055]) rect(x, 24, 1, 1392, '#ffdf9766');
+  for (const x of [24, 1056])
+    for (const y of [24, 1416]) {
+      rect(x, y, x === 24 ? 24 : -24, y === 24 ? 4 : -4, gold);
+      rect(x, y, x === 24 ? 4 : -4, y === 24 ? 24 : -24, gold);
+    }
+
+  // Top brand plaque breaking the top frame line.
+  const brandW = Math.max(280, Math.min(900, Math.ceil(measure(data.brand, 21, 844)) + 56));
+  box(540 - brandW / 2, 8, brandW, 34, '#050c26f2', '#ffdf9788', 4);
+  text(data.brand, 540, 25, 21, gold, 'center', brandW - 28);
+
+  for (const [dy, color] of [
+    [6, '#4e3154'],
+    [0, cream],
+  ]) {
+    text(data.heading, 540, 91 + dy, 56, color, 'center', 984, dy ? 8 : 3);
+  }
+  text(data.level + '  ' + data.name, 540, 151, 31, gold, 'center', 900, 5);
+  const pipCount = worlds.length;
+  const pipW = 32,
+    pipGap = 10;
+  const pipStart = 540 - (pipCount * pipW + (pipCount - 1) * pipGap) / 2;
+  for (let i = 0; i < pipCount; i++)
+    rect(pipStart + i * (pipW + pipGap), 182, pipW, 6, i < data.rank ? gold : '#34497299');
+
+  // Centerpiece character standing on the pixel world foreground.
+  const floor = 732;
+  hero(540, floor, 336);
+
+  // Companion nameplate right beneath the character's feet.
+  const compIcon = 20,
+    compGap = 10;
+  const compW = measure(data.companion, 24, 340);
+  const pillW = Math.max(220, Math.min(440, Math.ceil(compW + compIcon + compGap) + 56));
+  box(540 - pillW / 2, floor + 12, pillW, 44, '#071430f2', '#689ec2', 5);
+  const drawnCompW = text(
+    data.companion,
+    540 + (compIcon + compGap) / 2,
+    floor + 34,
+    24,
+    cream,
+    'center',
+    pillW - compIcon - compGap - 36,
+  );
+  icon('gem', 540 - (compIcon + compGap + drawnCompW) / 2, floor + 24, compIcon, mint);
+
+  // Persona spotlight crest, sized to accommodate any persona across all locales.
+  box(56, 804, 968, 124, '#0b1a3afa', '#84a3d5', 6);
+  rect(62, 810, 956, 112, '#14284c');
+  rect(64, 812, 952, 108, '#0b1936');
+  for (const x of [68, 1006]) for (const y of [816, 910]) rect(x, y, 6, 6, gold);
+
+  const eyebrowIcon = 18,
+    eyebrowGap = 8;
+  const eyebrowW = text(
+    t('年度人格'),
+    540 + (eyebrowIcon + eyebrowGap) / 2,
+    838,
+    20,
+    mint,
+    'center',
+    760,
+  );
+  icon('crown', 540 - (eyebrowIcon + eyebrowGap + eyebrowW) / 2, 829, eyebrowIcon, mint);
+
+  for (const [dy, color] of [
+    [4, '#43284f'],
+    [0, gold],
+  ]) {
+    text(data.title, 540, 886 + dy, 46, color, 'center', 880, dy ? 6 : 2);
+  }
+  const titleW = measure(data.title, 46, 880);
+  if (titleW < 760) {
+    const barW = Math.min(44, Math.floor((860 - titleW) / 2) - 18);
+    if (barW >= 14) {
+      for (const dir of [-1, 1]) {
+        const bx = dir === 1 ? 540 + titleW / 2 + 18 : 540 - titleW / 2 - 18 - barW;
+        rect(bx, 885, barW, 3, '#ffda8399');
+      }
+    }
+  }
+
+  // 2×2 RPG statistics grid.
+  data.metrics.forEach(({ label, value, icon: key }, i) => {
+    const col = i % 2,
+      row = Math.floor(i / 2);
+    const x = 56 + col * 494,
+      y = 946 + row * 136;
+    box(x, y, 474, 118, '#06132ef2', '#395785', 5);
+    rect(x + 8, y + 4, 458, 2, tones[i] + '55');
+    icon(key, x + 26, y + 20, 24, tones[i]);
+    text(label, x + 62, y + 32, 22, ice, 'left', 386);
+    text(value, x + 26, y + 82, 46, i < 2 ? cream : tones[i], 'left', 422);
+  });
+
+  // Annual honors shelf (supports 1 or 2 equipped emblems cleanly).
+  const honorHeaderW = text(t('年度荣誉'), 56, 1226, 20, ice, 'left', 320);
+  const ruleStart = Math.round(56 + honorHeaderW + 16);
+  for (let x = ruleStart; x < 1020; x += 10) rect(x, 1226, 6, 2, '#466895');
+
+  data.honors.forEach(({ label, name, icon: key, color }, i) => {
+    const single = data.honors.length === 1;
+    const x = single ? 56 : 56 + i * 494;
+    const w = single ? 968 : 474;
+    const y = 1246,
+      h = 104;
+    box(x, y, w, h, i ? '#171437f2' : '#0a263df2', i ? '#836cb5' : '#4a918d', 5);
+    stamp(key, color, x + (single ? 24 : 14), y + 16, 72, i === 1);
+    const tx = x + (single ? 114 : 98);
+    const maxW = w - (tx - x) - 20;
+    text(label, tx, y + 34, 19, color, 'left', maxW);
+    text(name, tx, y + 70, single ? 32 : 28, cream, 'left', maxW);
+  });
+
+  // Commemorative bottom line inside the frame.
+  text(data.brand, 56, 1384, 17, '#89a8cf', 'left', 500);
+  text(data.level + ' · ' + data.name, 1024, 1384, 17, '#ffda83cc', 'right', 480);
+}
+
+export function drawPoster(
+  canvas,
+  art,
+  style = defaultLayout,
+  { live = false, mobile = false, format = defaultFormat } = {},
+) {
   const { data, background, character } = art;
+  const isPortrait = !live && !mobile && (format === 'portrait' || style === 'portrait');
+  if (isPortrait) {
+    const { width, height, title } = formats.portrait;
+    canvas.width = width;
+    canvas.height = height;
+    canvas.setAttribute('aria-label', title + '，' + data.description);
+    const ctx = canvas.getContext('2d');
+    const p = pens(ctx, width, height);
+    const sceneHeight = 760;
+    const sceneWidth = sceneHeight * 2;
+    background(ctx, (width - sceneWidth) / 2, sceneWidth, sceneHeight);
+    const hero = (...args) => character(ctx, ...args);
+    portraitPoster(p, data, hero);
+    return;
+  }
   const height = mobile ? 1180 : live ? 512 : 576;
   canvas.width = mobile ? 1024 : 1920;
   canvas.height = mobile ? 1180 : live ? 960 : 1080;
@@ -401,36 +600,66 @@ export function drawStats(canvas, data, mobile) {
 export function previewPoster(art) {
   const dialog = document.createElement('dialog');
   dialog.className = 'collection poster';
-  dialog.setAttribute('aria-label', '保存年度海报');
-  dialog.innerHTML = `<header><h2>保存年度海报</h2><button aria-label="关闭预览">×</button></header>
-    <nav aria-label="海报排版"></nav>
+  dialog.setAttribute('aria-label', t('保存年度海报'));
+  dialog.innerHTML = `<header><h2>${t('保存年度海报')}</h2><button type="button" aria-label="${t('关闭预览')}">×</button></header>
+    <div class="poster-formats" role="group" aria-label="${t('海报比例')}"></div>
+    <nav aria-label="${t('海报排版')}"></nav>
     <canvas role="img" width="1920" height="1080"></canvas>
-    <footer><span role="status">1920 × 1080　PNG · 不含项目名</span><button class="download">保存 PNG</button></footer>`;
+    <footer><span role="status"></span><button type="button" class="download">${t('保存')} PNG</button></footer>`;
   const canvas = dialog.querySelector('canvas'),
-    nav = dialog.querySelector('nav');
-  const save = dialog.querySelector('.download');
-  let selected;
-  function select(style) {
-    selected = style;
-    for (const btn of nav.children) btn.setAttribute('aria-pressed', String(btn.value === style));
-    drawPoster(canvas, art, style);
+    formatBar = dialog.querySelector('.poster-formats'),
+    nav = dialog.querySelector('nav'),
+    status = dialog.querySelector('[role=status]'),
+    save = dialog.querySelector('.download');
+  let selectedFormat = defaultFormat;
+  let selectedLayout = defaultLayout;
+  function render() {
+    const spec = formats[selectedFormat];
+    const portrait = selectedFormat === 'portrait';
+    dialog.dataset.format = selectedFormat;
+    nav.hidden = portrait;
+    for (const btn of formatBar.children)
+      btn.setAttribute('aria-pressed', String(btn.value === selectedFormat));
+    for (const btn of nav.children)
+      btn.setAttribute('aria-pressed', String(btn.value === selectedLayout));
+    drawPoster(canvas, art, selectedLayout, { format: selectedFormat });
+    status.textContent = `${spec.width} × ${spec.height}　PNG · ${t('不含项目名')}`;
+  }
+  for (const [key, spec] of Object.entries(formats)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.value = key;
+    const label = document.createElement('span');
+    label.textContent = spec.label;
+    const size = document.createElement('small');
+    size.textContent = `${spec.width}×${spec.height}`;
+    button.append(label, size);
+    button.onclick = () => {
+      selectedFormat = key;
+      render();
+    };
+    formatBar.append(button);
   }
   for (const [key, name] of Object.entries(layouts)) {
     const button = document.createElement('button');
+    button.type = 'button';
     button.value = key;
     button.textContent = key + ' ' + name;
-    button.onclick = () => select(key);
+    button.onclick = () => {
+      selectedLayout = key;
+      render();
+    };
     nav.append(button);
   }
   dialog.querySelector('header button').onclick = () => dialog.close();
   dialog.addEventListener('close', () => dialog.remove(), { once: true });
   save.onclick = () => {
-    const filename = art.data.filename + '-' + selected + '.png';
+    const filename = posterFilename(art.data, selectedLayout, selectedFormat);
     save.disabled = true;
     canvas.toBlob((blob) => {
       save.disabled = false;
       if (!blob) {
-        dialog.querySelector('[role=status]').textContent = '海报生成失败，请重试';
+        status.textContent = t('海报生成失败，请重试');
         return;
       }
       const link = document.createElement('a');
@@ -442,8 +671,9 @@ export function previewPoster(art) {
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     }, 'image/png');
   };
-  select(defaultLayout);
+  render();
   document.body.append(dialog);
   dialog.showModal();
-  nav.querySelector('[aria-pressed=true]').focus();
+  nav.querySelector('[aria-pressed=true]')?.focus();
+  return dialog;
 }

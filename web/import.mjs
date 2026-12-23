@@ -1,3 +1,7 @@
+export { reportHeader } from './settlement.mjs';
+export * from './personality.mjs';
+export { mountLanguagePicker } from './language-menu.mjs';
+import { unitLabel, t, onLanguageChange } from './i18n.mjs';
 import { achievementReport } from './achievements.mjs';
 export * from './finale.mjs';
 export { worlds, worldIndex, tokenAmount } from './worlds.mjs';
@@ -39,24 +43,27 @@ const trusted =
 command.value = locatorFile ? 'npx --yes ' + location.origin + '/' + locatorFile : 'npx yearbit';
 
 const windows = navigator.platform.startsWith('Win');
-$('shortcut').textContent = windows
-  ? '将路径粘贴到资源管理器地址栏。'
-  : '在 Finder 按 ⇧ ⌘ G，或在文件管理器中前往以下路径。';
-$('locations').textContent = [
-  '~/.codex/sessions',
-  '~/.codex/archived_sessions',
-  '~/.claude/projects',
-]
-  .map((x) => (windows ? x.replace('~', '%USERPROFILE%').replaceAll('/', '\\') : x))
-  .join('\n');
-if (!navigator.platform.includes('Mac') && !windows)
-  $('shortcut').textContent = '在文件管理器中前往以下路径。';
+onLanguageChange(() => {
+  $('shortcut').textContent = windows
+    ? t('将路径粘贴到资源管理器地址栏。')
+    : t('在 Finder 按 ⇧ ⌘ G，或在文件管理器中前往以下路径。');
+  $('locations').textContent = [
+    '~/.codex/sessions',
+    '~/.codex/archived_sessions',
+    '~/.claude/projects',
+  ]
+    .map((x) => (windows ? x.replace('~', '%USERPROFILE%').replaceAll('/', '\\') : x))
+    .join('\n');
+  if (!navigator.platform.includes('Mac') && !windows)
+    $('shortcut').textContent = t('在文件管理器中前往以下路径。');
+});
 function manual(open) {
   $('paths').hidden = !open;
   $('guide').hidden = open;
   $('manual').setAttribute('aria-expanded', String(open));
-  $('manual').textContent = open ? '用定位工具' : '查看默认路径';
+  $('manual').textContent = open ? t('用定位工具') : t('查看默认路径');
 }
+onLanguageChange(() => manual(!$('paths').hidden));
 if (!trusted) {
   manual(true);
   $('manual').hidden = true;
@@ -66,23 +73,23 @@ command.onclick = () => command.select();
 $('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(command.value);
-    $('copy').textContent = '已复制 ✓';
+    $('copy').textContent = t('已复制 ✓');
     play([523, 784]);
-    setTimeout(() => ($('copy').textContent = '复制命令'), 2200);
+    setTimeout(() => ($('copy').textContent = t('复制命令')), 2200);
   } catch {
     command.focus();
     command.select();
-    notice('已选中命令，请按 ⌘ C 或 Ctrl+C 复制。');
+    notice(t('已选中命令，请按 ⌘ C 或 Ctrl+C 复制。'));
   }
 };
-for (const el of dialog.querySelectorAll('.local'))
-  el.innerHTML = icon('lock') + ' 文件只在本机读取';
+onLanguageChange(() => {
+  for (const el of dialog.querySelectorAll('.local'))
+    el.innerHTML = icon('lock') + ` ${t('本地解析')}`;
+});
 function notice(text, bad = false) {
   $('notice').textContent = text;
   $('notice').classList.toggle('bad', bad);
 }
-const initialHint = $('drag-hint').textContent;
-const initialLabel = $('drag-label').textContent;
 
 function update() {
   const { rows, bytes, codex, claude } = inventory(records);
@@ -96,7 +103,7 @@ function update() {
   ]) {
     const member = $(id);
     member.classList.toggle('active', active);
-    member.querySelector('small').textContent = active ? '已加入' : '可选';
+    member.querySelector('small').textContent = active ? t('已加入') : t('可选');
   }
   $('inventory').replaceChildren();
   for (const { kind, count, bytes } of rows) {
@@ -108,12 +115,12 @@ function update() {
       '</span>' +
       '<span>' +
       fmt(count) +
-      ' 个文件</span><span>' +
+      ` ${unitLabel('个文件', count)}</span><span>` +
       size(bytes) +
       '</span>';
     const remove = document.createElement('button');
     remove.textContent = '×';
-    remove.setAttribute('aria-label', '移除' + labels[kind]);
+    remove.setAttribute('aria-label', t('移除') + labels[kind]);
     remove.onclick = () => {
       records = records.filter((x) => x.kind !== kind);
       update();
@@ -123,21 +130,24 @@ function update() {
     $('inventory').append(row);
   }
   $('summary').textContent = empty
-    ? '支持 Codex 和 Claude Code'
-    : '共 ' + fmt(records.length) + ' 个文件 · ' + size(bytes);
+    ? t('支持 Codex 和 Claude Code')
+    : `${t('共')} ` +
+      fmt(records.length) +
+      ` ${unitLabel('个文件 ·', records.length)} ` +
+      size(bytes);
   $('scan').disabled = empty;
   $('locator').open = empty;
-  $('drag-label').textContent = empty ? initialLabel : '继续添加存档';
+  $('drag-label').textContent = empty ? t('拖入存档文件夹，或点击选择') : t('继续添加存档');
   $('drag-hint').textContent = empty
-    ? initialHint
+    ? t('Codex 和 Claude Code 可以一起拖入，也可以分次添加')
     : both
-      ? '双伙伴同行！可以直接开始，也可以继续拖入文件夹'
+      ? t('双伙伴同行！可以直接开始，也可以继续拖入文件夹')
       : codex
-        ? '也可拖入 Claude Code 的 projects 文件夹'
-        : '也可拖入 Codex 的 sessions 或 archived_sessions';
+        ? t('也可拖入 Claude Code 的 projects 文件夹')
+        : t('也可拖入 Codex 的 sessions 或 archived_sessions');
   notice(
     codex && !records.some((x) => x.kind === 'archived_sessions')
-      ? '如有 archived_sessions，可以再添加归档。'
+      ? t('如有 archived_sessions，可以再添加归档。')
       : '',
   );
 }
@@ -153,14 +163,14 @@ function showRunners(codex, claude) {
 function add(items) {
   if (!items.length)
     return notice(
-      '未找到存档。请选择包含会话记录的目录，或直接选择 .jsonl 和 .jsonl.zst 文件。',
+      t('未找到存档。请选择包含会话记录的目录，或直接选择 .jsonl 和 .jsonl.zst 文件。'),
       true,
     );
   const alreadyTogether = $('party').classList.contains('together');
   const before = records.length;
   records = combine(records, items);
   update();
-  if (records.length === before) notice('这批文件已选过，同名记录只保留最近修改的版本。');
+  if (records.length === before) notice(t('这批文件已选过，同名记录只保留最近修改的版本。'));
   const paired = !alreadyTogether && $('party').classList.contains('together');
   play(paired ? [523, 659, 784, 1047] : [523, 659]);
 }
@@ -173,16 +183,18 @@ function endRepair() {
 $('retry').onclick = () => $('repair-directory').click();
 function requestRepair({ indices, kind, read }, signal) {
   const picker = $('repair-directory');
-  $('reading-title').textContent = '还有 ' + indices.length + ' 份存档没读到';
-  $('amount').textContent = '已保留 ' + fmt(read) + ' 份文件的统计';
-  $('story').textContent = '文件可能有变动。请重新选择 ' + kind + ' 文件夹，只补读缺失的文件。';
+  $('reading-title').textContent =
+    `${t('还有')} ` + indices.length + ` ${unitLabel('份存档没读到', indices.length)}`;
+  $('amount').textContent = `${t('已保留')} ` + fmt(read) + ` ${unitLabel('份文件的统计', read)}`;
+  $('story').textContent =
+    `${t('文件可能有变动。请重新选择')} ` + kind + ` ${t('文件夹，只补读缺失的文件。')}`;
   $('issues').textContent = '';
   $('repair').hidden = false;
   $('retry').focus();
   function resume(files) {
     if (signal.aborted) return;
     endRepair();
-    $('story').textContent = files.size ? '正在补读…' : '正在汇总已读取的记录…';
+    $('story').textContent = files.size ? t('正在补读…') : t('正在汇总已读取的记录…');
     worker.postMessage(files);
   }
   $('proceed').onclick = () => resume(new Map());
@@ -198,7 +210,7 @@ function requestRepair({ indices, kind, read }, signal) {
           matches.set(index, file);
         }
       }
-      if (!matches.size) throw Error('这个目录中没有对应的存档，请重新选择或跳过。');
+      if (!matches.size) throw Error(t('这个目录中没有对应的存档，请重新选择或跳过。'));
       resume(matches);
     } catch (error) {
       picker.value = '';
@@ -219,7 +231,7 @@ function reset() {
   drop.classList.remove('over');
   $('select').hidden = false;
   $('reading').hidden = true;
-  $('status').textContent = '01 / 导入存档';
+  $('status').textContent = t('01 / 导入存档');
   dialog.setAttribute('aria-labelledby', 'import-title');
   update();
   if (dialog.open) drop.focus({ preventScroll: true });
@@ -244,7 +256,7 @@ dialog.oncancel = (e) => {
 };
 $('cancel').onclick = () => {
   reset();
-  notice('已取消。可以调整文件后重新读取。');
+  notice(t('已取消。可以调整文件后重新读取。'));
 };
 drop.onclick = () => $('directory').click();
 $('pick-files').onclick = () => $('files').click();
@@ -286,12 +298,13 @@ export function onDropFromHome(open) {
     if (!accepts(e)) return;
     if (!dialog.open) open();
     if (!dialog.open || $('select').hidden) return;
-    const signal = begin('正在清点文件', true);
+    const signal = begin(t('正在清点文件'), true);
     try {
       const added = await dropFiles(
         e.dataTransfer,
         signal,
-        (n) => ($('amount').textContent = '已找到 ' + fmt(n) + ' 个文件'),
+        (n) =>
+          ($('amount').textContent = `${t('已找到')} ` + fmt(n) + ` ${unitLabel('个文件', n)}`),
       );
       if (signal.aborted) return;
       reset();
@@ -302,7 +315,7 @@ export function onDropFromHome(open) {
       notice(
         error.name === 'Error'
           ? error.message
-          : '无法读取目录，请改用「选择文件夹」或检查读取权限。',
+          : t('无法读取目录，请改用「选择文件夹」或检查读取权限。'),
         true,
       );
     }
@@ -326,14 +339,14 @@ function begin(label, counting = false) {
   }
   $('reading-title').textContent = label;
   $('reading-title').focus({ preventScroll: true });
-  $('status').textContent = '02 / 本机读取';
+  $('status').textContent = t('02 / 本机读取');
   $('adjust').hidden = true;
   $('method').hidden = true;
   $('method').open = false;
   $('cancel').hidden = false;
   $('enter').hidden = true;
-  $('story').textContent = '整理存档中，请保持页面打开。';
-  $('amount').textContent = '准备中…';
+  $('story').textContent = t('整理存档中，请保持页面打开。');
+  $('amount').textContent = t('准备中…');
   $('issues').textContent = '';
   meter(0);
   dialog.scrollTop = 0;
@@ -344,14 +357,17 @@ function meter(percent) {
   $('meter').setAttribute('aria-valuenow', String(percent));
   $('percent').textContent = percent + '%';
 }
-const errors = {
-  empty: '没有找到 2026 年的用户消息。请添加包含这一年记录的存档。',
-  unreadable: '存档无法读取。请检查文件是否损坏、正在写入或没有读取权限，然后重新选择。',
-  failed: '读取中断，请用新版桌面浏览器重试，或分批添加较少的文件。',
-};
+let errors;
+onLanguageChange(() => {
+  errors = {
+    empty: t('没有找到 2026 年的用户消息。请添加包含这一年记录的存档。'),
+    unreadable: t('存档无法读取。请检查文件是否损坏、正在写入或没有读取权限，然后重新选择。'),
+    failed: t('读取中断，请用新版桌面浏览器重试，或分批添加较少的文件。'),
+  };
+});
 $('scan').onclick = () => {
   if (!records.length) return;
-  const signal = begin('正在翻阅 ' + REPORT_YEAR + ' 年的存档');
+  const signal = begin(`${t('正在翻阅')} ` + REPORT_YEAR + ` ${t('年的存档')}`);
   const fail = (code) => {
     if (!signal.aborted) {
       reset();
@@ -385,7 +401,13 @@ $('scan').onclick = () => {
         highest = Math.max(highest, percent);
         meter(highest);
         $('amount').textContent =
-          fmt(done) + ' / ' + fmt(files) + ' 份 · ' + size(bytes) + ' / ' + size(total);
+          fmt(done) +
+          ' / ' +
+          fmt(files) +
+          ` ${unitLabel('份 ·', files)} ` +
+          size(bytes) +
+          ' / ' +
+          size(total);
         const now = performance.now();
         const line = story(data.progress, now);
         if (line) $('story').textContent = line;
@@ -400,35 +422,50 @@ $('scan').onclick = () => {
       // Only show companions with actual messages in the selected year at the finish.
       showRunners(sources.includes('Codex'), sources.includes('Claude Code'));
       meter(100);
-      $('status').textContent = '03 / 存档就绪';
-      $('reading-title').textContent = '找到了 ' + fmt(stats.days) + ' 个活跃日';
-      $('amount').textContent = sources.join(' + ') + ' · 已读取 ' + fmt(c.read) + ' 份文件';
+      $('status').textContent = t('03 / 存档就绪');
+      $('reading-title').textContent =
+        `${t('找到了')} ` + fmt(stats.days) + ` ${unitLabel('个活跃日', stats.days)}`;
+      $('amount').textContent =
+        sources.join(' + ') +
+        ` ${t('· 已读取')} ` +
+        fmt(c.read) +
+        ` ${unitLabel('份文件', c.read)}`;
       $('story').textContent =
-        fmt(stats.threads) + ' 段会话，' + fmt(stats.messages) + ' 条消息。准备好重温这一年了吗？';
+        fmt(stats.threads) +
+        ` ${unitLabel('段会话，', stats.threads)}` +
+        fmt(stats.messages) +
+        ` ${unitLabel('条消息。准备好重温这一年了吗？', stats.messages)}`;
       const issues = [];
-      if (c.duplicates) issues.push('已合并 ' + c.duplicates + ' 份重复版本');
+      if (c.duplicates)
+        issues.push(`${t('已合并')} ` + c.duplicates + ` ${unitLabel('份重复版本', c.duplicates)}`);
       if (c.invalid || c.skipped)
         issues.push(
-          [c.skipped && c.skipped + ' 份文件', c.invalid && c.invalid + ' 条记录']
+          [
+            c.skipped && c.skipped + ` ${unitLabel('份文件', c.skipped)}`,
+            c.invalid && c.invalid + ` ${unitLabel('条记录', c.invalid)}`,
+          ]
             .filter(Boolean)
-            .join('、') + ' 未读取，统计可能不完整',
+            .join('、') + ` ${t('未读取，统计可能不完整')}`,
         );
       if (records.some((x) => x.kind === 'projects') && !sources.includes('Claude Code'))
-        issues.push('该年未识别到 Claude Code 用户消息');
+        issues.push(t('该年未识别到 Claude Code 用户消息'));
       if (records.some((x) => x.kind !== 'projects') && !sources.includes('Codex'))
-        issues.push('该年未识别到 Codex 用户消息');
-      if (!saved) issues.push('浏览器无法保存统计结果，关闭网页后需重新读取');
+        issues.push(t('该年未识别到 Codex 用户消息'));
+      if (!saved) issues.push(t('浏览器无法保存统计结果，关闭网页后需重新读取'));
       $('issues').textContent = issues.join(' · ');
       $('issues').classList.toggle('bad', !!(c.invalid || c.skipped));
       $('cancel').hidden = true;
       $('enter').hidden = false;
       $('method').hidden = false;
       $('adjust').hidden = false;
-      $('adjust').textContent = c.skipped ? '重新选择' : '调整存档';
+      $('adjust').textContent = c.skipped ? t('重新选择') : t('调整存档');
       $('adjust').onclick = () => {
         reset();
         if (c.skipped)
-          notice('文件可能在读取时发生了变化。请重新拖入原目录或再次选择文件，再开始读取。', true);
+          notice(
+            t('文件可能在读取时发生了变化。请重新拖入原目录或再次选择文件，再开始读取。'),
+            true,
+          );
       };
       $('enter').focus();
       silence();
@@ -466,6 +503,7 @@ export function exampleReport() {
     tokens: 86240000000,
     cached: 67000000000,
     agentTokens: 15240000000,
+    agentDays: new Set(messages.slice(0, 600).map((m) => new Date(m.t).toDateString())),
     skipped: 0,
     invalid: 0,
   };

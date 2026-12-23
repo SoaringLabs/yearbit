@@ -12,7 +12,7 @@ npm run build
 npm run verify:site
 ```
 
-正式站点 [yearbit.soaring-labs.com](https://yearbit.soaring-labs.com/) 使用 Cloudflare Workers Static Assets，配置见项目根目录的 `wrangler.jsonc`。部署目录为 `dist/site/`，不依赖服务端 API、数据库或其他绑定。默认构建展示 `npx yearbit`，不附带定位工具压缩包。验证未发布的定位器时，使用 `npm run build -- --local-locator`，该模式通过本站的 .tgz 地址运行试用版本。测试后运行 `npm run build` 恢复正式配置。
+站点配置在 `wrangler.jsonc`，使用原生 Cloudflare Worker 和 Static Assets。`web/edge.mjs` 将 `web/index.html` 作为文本模板打包，`dist/site/` 只放公开资源，不包含静态首页。页面请求由 `web/render.mjs` 处理，未匹配的路径返回 404。无需数据库或上传接口。默认构建展示 `npx yearbit`，不附带定位工具压缩包。验证未发布的定位器时，使用 `npm run build -- --local-locator`，该模式通过本站的 .tgz 地址运行试用版本。测试后运行 `npm run build` 恢复正式配置。
 
 发布定位工具时，只打包 `locator/`，在项目根目录运行 `npm pack ./locator --pack-destination dist`。发布后核对 `npm view yearbit@latest version` 和 `npx yearbit --help`。新版本可能需要等待 npm 处理完成。
 
@@ -34,12 +34,12 @@ Cloudflare Workers Builds 连接到 `SoaringLabs/yearbit`。推送或合并到 `
 仅在需要手动发布时，从已验证的提交构建并在已授权的部署环境中运行以下命令。这里使用部署机上的 Wrangler 配置 `yearbit`，其他环境可替换为有权限的配置名。
 
 ```sh
-npx wrangler@4.166.0 deploy --dry-run --config wrangler.jsonc
-npx wrangler@4.166.0 deploy --config wrangler.jsonc --profile yearbit
+npx wrangler@4.177.0 deploy --dry-run --config wrangler.jsonc
+npx wrangler@4.177.0 deploy --config wrangler.jsonc --profile yearbit
 npm run verify:site -- --production
 ```
 
-Cloudflare 的单一重定向规则 `Yearbit HTTPS` 仅对该子域名启用 HTTP 到 HTTPS 的 301 跳转，保留路径和查询参数。此规则由域名控制台管理。生产检查逐个比对本地构建和线上文件，确认响应头、未开放的路径和导入命令。只部署白名单构建目录，保留 `_headers`，不注入第三方脚本、统计或回放工具。最后用合成存档复测导入和示例。站点部署和 npm 发布是独立操作。
+Cloudflare 的单一重定向规则 `Yearbit HTTPS` 仅对该子域名启用 HTTP 到 HTTPS 的 301 跳转，保留路径和查询参数。此规则由域名控制台管理。生产检查逐个比对本地构建和线上文件，确认响应头、未开放的路径和导入命令。只发布 Worker 和白名单静态资源，动态响应和静态 `_headers` 共用安全策略，不注入第三方脚本、统计或回放工具。最后用合成存档复测导入和示例。站点部署和 npm 发布是独立操作。
 
 ## 访客操作
 
@@ -48,8 +48,14 @@ Cloudflare 的单一重定向规则 `Yearbit HTTPS` 仅对该子域名启用 HTT
 3. 网页版按本机时区统计 2026 年的记录。点击开始后，浏览器 Worker 顺序读取文件、解压和统计。取消会立即终止 Worker，保留本次选择以便重试。扫描期间变动的文件可能失效，拖放导入会尝试重新打开一次。仍有遗漏时可以重新选择相应目录，仅补读原选择中失败的同名文件。也可跳过，查看带有缺失提示的结果。遇到部分失败会提示，全部不可读或无用户消息时不能进入报告。
 4. 就绪后进入年报。示例来自独立的合成数据。日记和主力项目页可能显示本机项目名，角色卡默认匿名。先确认再保存图片。读取成功后，当前浏览器会在本机保留最近一次统计报告（含项目名和每日活跃时段），不保存原始日志、文件句柄或消息正文。关闭弹窗、关闭标签页后再访问同一站点，均可选择「重温年度存档」。主动刷新、清除并重新导入或清除站点数据可移除报告。示例不会保存，浏览器禁用存储时仅在当前页面保留。
 5. 在宝箱里选择徽章后点亮世界。全景结算页显示活跃天数、消息数、Token 用量和成就进度。点击角色旁的徽章或成就即可更换。进入「成就图鉴」可查看全部条件、筛选未解锁项，或取消当前成就的展示。示例使用合成数据，可以体验全部六个世界。
-6. 「保存年度海报」默认预览 C 年度纪念海报，也可切换 A 沉浸式全景或 B RPG 结算面板。三种海报均导出 1920 × 1080 的 PNG，不含操作栏和项目名。「数据详情」保留原有角色卡和项目名开关，返回全景后保留搭配。
+6. 「保存年度海报」默认预览 C 年度纪念海报，也可切换 A 沉浸式全景或 B RPG 结算面板。横版三种布局均为 1920 × 1080。竖版使用独立的 1080 × 1440 布局，切回横版会恢复之前的选择。海报均为 PNG，不含操作栏和项目名。「数据详情」保留原有角色卡和项目名开关，返回全景后保留搭配。
 7. 建议在保存日志的电脑上使用新版桌面浏览器。浏览器文件夹授权弹窗可能使用“上传”措辞，本页没有文件提交接口。拖放不可用时请使用目录或文件按钮。手机可看示例，横屏浏览年报。
+
+## 年度人格与故事
+
+导入时，`cli/profile.mjs` 根据活跃日、作息、项目、图片消息、会话深度与子代理活动进行本地匹配。12 个角色槽位中，每份存档只展示有依据的 1～4 个候选。先检查各类型的最低样本要求，再按行为强度和支持样本排序，分数不代表概率。少于 3 个活跃日或 10 条消息时使用新生称号；样本充足但无明显倾向时使用像素称号。两者共用像素魔法师。旧报告保留原有称号，重新导入后可得到新的候选和故事。
+
+全景中的「年度人格」可查看匹配理由，星号表示系统推荐。切换候选会同步更新称号、搭档、详情角色卡和海报。全景、角色卡和海报标明年度 AI 使用主题，并按实际导入来源显示 Codex、Claude Code 或两者。时间足迹会选取回归、活跃变化或跨月记录。只有一天的存档会从日历直接前往地图，缺少 Token 记录时还会跳过车间的用量页。活跃变化对比第一条消息起的四周和最后一条消息结束的四周，两个时段不会重叠。创作地图优先挑选主线、长久陪伴、重逢和单日高峰项目，同名项目只占一站。协作车间按记录展示双平台、子代理、图片、多项目或深入对话。以上结果仅描述所选存档，不推断职业或发布成果。
 
 ## 世界与隐藏成就
 
@@ -73,3 +79,23 @@ Cloudflare 的单一重定向规则 `Yearbit HTTPS` 仅对该子域名启用 HTT
 - Claude Code 排除工具回传、元消息、压缩摘要和子代理提示。按消息 UUID 去重，终端工具按调用 ID 去重，相同回复的分块用量取最大值，含输入、输出、缓存写入和读取。两类存档一起导入时按项目末级名称合并，同名项目可能被合并。消息数只计识别到的用户文本，命令与用量可包含自动任务及子代理。
 - Token 为本地记录估算。Codex 取相邻累计量增量，首条或重置后使用单次量。日历、连续活跃和时段以本地消息时间计算。项目、徽章、称号按汇总生成。统计范围只包含所选存档，不能用作账单。
 - 解析器对日志行设有 32 MiB 上限，按已知格式筛选相关事件。缺失、损坏、跨时区迁移、未知版本、生成过程中的活动文件均可能造成偏差。扫描进度按待处理文件体积显示，浏览器原生解压时压缩文件完成后才累计其体积。
+
+## SSR 和搜索收录
+
+`/` 根据语言偏好 Cookie 和带权重的 `Accept-Language` 请求头返回首屏，使用 `private, no-store`。五个固定路径 `/zh-CN`、`/zh-TW`、`/en`、`/ja`、`/ko` 始终优先采用链接指定的语言。繁体中文使用语言标签 `zh-Hant`。页面标题、描述、canonical、hreflang、Open Graph、Twitter Card 和 WebApplication JSON-LD 由同一份配置生成。公开 URL 固定使用 `https://yearbit.soaring-labs.com`。浏览器接管首屏后，存档解析和海报生成仍在本地进行。
+
+`npm run web` 使用同一渲染函数在 Node 上预览。要检查 Cloudflare 的路由和模板打包，在 `npm run build` 后运行以下本地命令。
+
+```sh
+npx wrangler@4.177.0 dev --local --port 8797
+# 在另一个终端
+npm run verify:site -- --worker
+```
+
+构建会生成 `/robots.txt` 和 `/sitemap.xml`。五张 1200 × 630 分享图使用仓库内的书房和字标，构建直接复制 PNG。分享图的两行文字使用站内 Fusion Pixel 字体轮廓。仅重新生成图片时需要 librsvg 和 fontkit。在安装了 librsvg 的环境中，从仓库根目录运行 `npm install --prefix web/brand --no-save --package-lock=false fontkit@2.0.4`，再运行 `node web/brand/share.mjs`。
+
+## 多语言
+
+网页支持简体中文、繁體中文、English、日本語、한국어。首次访问按浏览器语言列表选择，未匹配时使用英语。首页音效旁的语言菜单可即时切换，选择保存在本机的 `yearbit.language` 中，并写入仅含语言代码的 `yearbit_language` Cookie，供下次访问根路径时选用，刷新清除年报时不影响语言偏好。独立的定位工具使用终端语言环境。
+
+简体中文原文用作翻译键，其他四份词典位于 `web/{zh-Hant,en,ja,ko}.mjs`。翻译在本地完成。统计与存档仍保留原始数据，`localize-report.mjs` 负责适配已有报告的日记、徽章与项目描述。修改报告句式时保留旧格式，并运行 `node --test test/i18n.test.mjs` 检查词条、插值、报告切换与解锁边界。

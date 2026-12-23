@@ -312,3 +312,52 @@ test('folder re-selection reads only missing files and preserves the original cu
   assert.equal(partial.coverage.skipped, 1);
   assert.equal(partial.stats.messages, 1);
 });
+
+test('single-day imports shorten the recap without inventing a work pattern', async () => {
+  const { personalize, collaboration } = await import('../web/personality.mjs');
+  const solo = personalize(await scan(selection([sample]), 2026));
+  assert.equal(solo.stats.shortRecap, true);
+  assert.equal(solo.stats.rawTokens, 0);
+  assert.deepEqual(solo.stats.profile.matches, [3]);
+  assert.equal(solo.title, '新生型造物者');
+  assert.equal(solo.projects.length, 1);
+  assert.doesNotMatch(collaboration(solo.stats).join(' '), /命令|子代理|左右开弓/);
+});
+
+test('single and dual archives match on observed days, with no agent match from a one-off spike', async () => {
+  const { personalize, collaboration, traits } = await import('../web/personality.mjs');
+  const at = (i) => new Date(2026, 1, 1 + Math.floor(i / 2), 14, 12 + i).toISOString();
+  const prompts = Array.from({ length: 12 }, (_, i) => ({
+    type: 'user',
+    uuid: uuid(200 + i),
+    sessionId: uuid(7),
+    timestamp: at(i),
+    cwd: '/private/Seed',
+    message: { content: 'hidden text' },
+  }));
+  const assistant = (i) => ({
+    type: 'assistant',
+    sessionId: uuid(7),
+    timestamp: at(i),
+    isSidechain: true,
+    message: { id: 'agent-' + i, content: [], usage: { input_tokens: 900000, output_tokens: 20 } },
+  });
+  const files = (indexes) => asFile(uuid(7) + '.jsonl', [...prompts, ...indexes.map(assistant)]);
+  const scanFiles = async (...items) =>
+    personalize(await scan(selection(items), 2026, undefined, { now: +new Date(2026, 11, 31) }));
+  const spike = await scanFiles(files([0, 1]));
+  assert.equal(spike.stats.profile.agentDays, 1);
+  assert.equal(spike.stats.shortRecap, false);
+  assert.ok(!spike.stats.profile.matches.includes(7));
+  const ongoing = files([0, 2, 4, 4]);
+  const solo = await scanFiles(ongoing);
+  assert.equal(solo.stats.profile.agentDays, 3);
+  assert.equal(solo.stats.rawTokens, 2700060);
+  assert.equal(solo.stats.profile.matches[0], 7);
+  assert.equal(collaboration(solo.stats)[0], '小队协作');
+  const mixed = await scanFiles(sample, ongoing);
+  assert.equal(mixed.stats.profile.shared, 1);
+  assert.equal(collaboration(mixed.stats)[0], '左右开弓');
+  assert.deepEqual(traits(mixed.stats).slice(0, 2), ['双平台协作', '小队协作']);
+  assert.doesNotMatch(JSON.stringify(mixed), /hidden text|secret-message|private\/|agent-0/);
+});

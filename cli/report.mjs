@@ -1,3 +1,4 @@
+import { analyze, titles } from './profile.mjs';
 const pad = (n) => String(n).padStart(2, '0');
 const dayOf = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
 const dateLabel = (d) => d.getMonth() + 1 + ' 月 ' + d.getDate() + ' 日';
@@ -83,7 +84,12 @@ export function report(data, cutoff) {
       : [active[0].date, '你留下了这一年的第一条消息。'],
     streakDate: days[streakStart].date,
   };
-  const stops = ranked.slice(0, 4).map(([name, count], i) => {
+  const result = analyze(days, messages, stats, data.agentDays?.size);
+  stats.profile = result.profile;
+  const selected = result.stops.length
+    ? result.stops.map((p) => [p.name, p.count])
+    : ranked.slice(0, 1);
+  const stops = selected.map(([name, count], i) => {
     const dates = active.filter((d) => d.projects.has(name));
     const highlight = dates.reduce((a, b) =>
       a.projects.get(name) >= b.projects.get(name) ? a : b,
@@ -181,14 +187,7 @@ export function report(data, cutoff) {
     stats,
     projects: stops,
     badges,
-    title:
-      streak >= 30 && share >= 30
-        ? '长跑型造物者'
-        : share >= 60
-          ? '专注型造物者'
-          : projects.size >= 5
-            ? '探索型造物者'
-            : '像素造物者',
+    title: stats.profile.light ? '新生型造物者' : titles[stats.profile.matches[0]],
     coverage: { skipped: data.skipped, invalid: data.invalid },
   };
 }

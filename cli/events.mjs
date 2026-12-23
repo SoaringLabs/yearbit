@@ -34,6 +34,7 @@ export function project(meta) {
 }
 export function codexSession(file, start, end, fingerprint) {
   let meta, prev, created;
+  const agentDays = new Set();
   const events = [],
     legacy = [],
     commands = [],
@@ -67,6 +68,7 @@ export function codexSession(file, start, end, fingerprint) {
       const n = delta('total_tokens');
       if (Number.isSafeInteger(n) && n > 0) {
         tokens += n;
+        if (meta.agent) agentDays.add(new Date(t).toDateString());
         const hits = delta('cached_input_tokens');
         if (Number.isSafeInteger(hits) && hits > 0) cached += hits;
       }
@@ -103,6 +105,7 @@ export function codexSession(file, start, end, fingerprint) {
     if (!meta) throw Error('missing metadata');
     return {
       ...meta,
+      agentDays,
       tokens,
       cached,
       invalid,

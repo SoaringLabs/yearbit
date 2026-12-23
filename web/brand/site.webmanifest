@@ -1,7 +1,6 @@
 {
-  "name": "Yearbit 2026 · 像素年度存档",
+  "name": "Yearbit 2026",
   "short_name": "Yearbit",
-  "lang": "zh-CN",
   "start_url": "/",
   "display": "standalone",
   "theme_color": "#061224",

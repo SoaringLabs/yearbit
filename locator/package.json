@@ -21,6 +21,7 @@
   },
   "files": [
     "main.mjs",
+    "language.mjs",
     "find.mjs"
   ],
   "publishConfig": {

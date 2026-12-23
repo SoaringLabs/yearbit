@@ -1,3 +1,4 @@
+import { unitLabel, t, dateLabel, locale } from '../web/i18n.mjs';
 import { icon } from './pixels.js';
 
 export function openDiary(grid, panel, entries, stats, play, year) {
@@ -9,12 +10,12 @@ export function openDiary(grid, panel, entries, stats, play, year) {
   let preview = null;
 
   grid.setAttribute('role', 'group');
-  grid.setAttribute('aria-label', '开发日记，左右键翻看活跃日，上下键跳到星标');
+  grid.setAttribute('aria-label', t('开发日记，左右键翻看活跃日，上下键跳到星标'));
   grid.querySelectorAll('.day').forEach((cell, index) => {
     const entry = entries[index];
     if (!entry) return;
     const date = new Date(Date.UTC(year, 0, 1 + index));
-    const label = date.getUTCMonth() + 1 + ' 月 ' + date.getUTCDate() + ' 日';
+    const label = dateLabel(date.getUTCMonth() + 1, date.getUTCDate());
     dates.set(index, label);
     active.push(index);
     const button = document.createElement('button');
@@ -23,7 +24,9 @@ export function openDiary(grid, panel, entries, stats, play, year) {
     button.tabIndex = active.length === 1 ? 0 : -1;
     button.setAttribute(
       'aria-label',
-      [label, entry.star, entry.project, entry.count + ' 条消息'].filter(Boolean).join('，'),
+      [label, entry.star, entry.project, entry.count + ` ${unitLabel('条消息', entry.count)}`]
+        .filter(Boolean)
+        .join(locale === 'en' || locale === 'ko' ? ', ' : '，'),
     );
     button.setAttribute('aria-pressed', 'false');
     if (entry.star) {
@@ -41,31 +44,36 @@ export function openDiary(grid, panel, entries, stats, play, year) {
     <div class="overview">
       <p><b></b></p>
       <p></p>
-      <div class="hint legend"><i></i> 活跃日　<i></i> 最长连续记录　<span>${icon('star')} 星标日</span></div>
+      <div class="hint legend"><i></i> ${t('活跃日')}　<i></i> ${t('最长连续记录')}　<span>${icon('star')} ${t('星标日')}</span></div>
     </div>
     <div class="leaf" hidden>
-      <button class="earlier" aria-label="上一个活跃日">${icon('back')}</button>
+      <button class="earlier" aria-label="${t('上一个活跃日')}">${icon('back')}</button>
       <div class="entry" aria-live="polite" aria-atomic="true">
         <div class="dateline"><b></b><span></span><em>${icon('star')} <span></span></em></div>
         <div class="memory"></div>
         <div class="details"></div>
       </div>
-      <button class="later" aria-label="下一个活跃日">${icon('back')}</button>
+      <button class="later" aria-label="${t('下一个活跃日')}">${icon('back')}</button>
     </div>
     <div class="diary-tools">
-      <button class="browse">${icon('map')} 点击亮格翻看日记</button>
-      <span class="turn-hint" hidden>← → 翻页</span>
-      <button class="jump">${icon('star')} 跳到星标</button>
-      <button class="close" hidden>收起日记 <kbd>ESC</kbd></button>
+      <button class="browse">${icon('map')} ${t('点击亮格翻看日记')}</button>
+      <span class="turn-hint" hidden>← → ${t('翻页')}</span>
+      <button class="jump">${icon('star')} ${t('跳到星标')}</button>
+      <button class="close" hidden>${t('收起日记')} <kbd>ESC</kbd></button>
     </div>`;
   const find = (selector) => panel.querySelector(selector);
   const overview = find('.overview');
   const [summary, streak] = overview.querySelectorAll('p');
   summary.firstElementChild.textContent = stats.overview[0];
-  summary.append('，' + stats.overview[1]);
+  summary.append((locale === 'en' || locale === 'ko' ? ', ' : '，') + stats.overview[1]);
   const duration = document.createElement('b');
-  duration.textContent = stats.streak + ' 天';
-  streak.append('从 ' + stats.streakDate + ' 起，你连续活跃了 ', duration, '。');
+  duration.textContent = stats.streak + ` ${unitLabel('天', stats.streak)}`;
+  streak.append(
+    `${t('从')} ` + stats.streakDate + ` ${t('起，你连续活跃了')} `,
+    duration,
+    locale === 'en' || locale === 'ko' ? '.' : '。',
+  );
+  if (stats.moment) streak.textContent = stats.moment;
   const leaf = find('.leaf');
   const browse = find('.browse');
   const close = find('.close');
@@ -89,10 +97,13 @@ export function openDiary(grid, panel, entries, stats, play, year) {
     find('.memory').textContent =
       note ||
       (count === 1
-        ? `这天只在 ${first} 发来一条消息。`
-        : `第一条消息发在 ${first}，最后一条在 ${last}。`);
-    const facts = [count + ' 条消息', threads + ' 个会话'];
-    if (images) facts.push(images + ' 张图片');
+        ? t('这天只在 {0} 发来一条消息。', first)
+        : t('第一条消息发在 {0}，最后一条在 {1}。', first, last));
+    const facts = [
+      count + ` ${unitLabel('条消息', count)}`,
+      threads + ` ${unitLabel('个会话', threads)}`,
+    ];
+    if (images) facts.push(images + ` ${unitLabel('张图片', images)}`);
     if (note) facts.push(first === last ? first : first + ' – ' + last);
     find('.details').textContent = facts.join('　·　');
   }

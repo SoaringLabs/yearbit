@@ -1,3 +1,5 @@
+import { localizeReport } from '../web/localize-report.mjs';
+import { unitLabel, t, locale, monthLabel } from '../web/i18n.mjs';
 import { ambient, icon, gems, drawIcon, chest, chapter } from './pixels.js';
 import { mountIntro, speaker } from './intro.js';
 import { openDiary } from './diary.js';
@@ -19,7 +21,7 @@ async function loadYear() {
     while (true) {
       const res = await fetch('/api/recap');
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || '暂时无法读取年度存档。');
+      if (!res.ok) throw new Error(data.error || t('暂时无法读取年度存档。'));
       if (res.status !== 202) return data;
       if (!unmount) {
         scene.className = 'intro';
@@ -27,19 +29,18 @@ async function loadYear() {
           art('rooms', 0) +
           '<div class="center start"><h1 class="logo" aria-label="MY CODEX">' +
           ['MY', 'CODEX', String(data.year)].map(pixel).join('') +
-          '</h1><p>正在整理你的年度足迹…</p><button disabled class="go" aria-live="polite"></button></div><div class="tiny">&gt; SCAN</div>';
-        bar.innerHTML =
-          '<span class="dim">本机读取　/　数据不上传</span><button data-action="start" disabled>请稍候</button>';
+          `</h1><p>${t('正在整理你的年度足迹…')}</p><button disabled class="go" aria-live="polite"></button></div><div class="tiny">&gt; SCAN</div>`;
+        bar.innerHTML = `<span class="dim">${t('本机读取　/　数据不上传')}</span><button data-action="start" disabled>${t('请稍候')}</button>`;
         unmount = mountIntro(scene, bar, $('#rooms'), () => {});
       }
       scene.querySelector('.go').textContent =
-        '读取存档　' + fmt(data.done) + ' / ' + fmt(data.total);
+        `${t('读取存档')}　` + fmt(data.done) + ' / ' + fmt(data.total);
       await new Promise((resolve) => setTimeout(resolve, 400));
     }
   } catch (error) {
     scene.className = '';
     bar.replaceChildren();
-    scene.innerHTML = '<div class="center start"><p></p><button class="go">重新连接</button></div>';
+    scene.innerHTML = `<div class="center start"><p></p><button class="go">${t('重新连接')}</button></div>`;
     scene.querySelector('p').textContent = error.message;
     scene.querySelector('button').onclick = () => location.reload();
     throw error;
@@ -135,44 +136,46 @@ function audioControl() {
   const prompt = invite && page === 0;
   return action('audio', speaker(muted, prompt), prompt ? 'volume invite' : 'volume');
 }
-function nav(label = '继续', skip = true) {
-  const back = action('back', icon('back') + '返回'),
+function nav(label = t('继续'), skip = true) {
+  const back = action('back', icon('back') + t('返回')),
     vol = audioControl();
   const route = [1, 2, 3, 4]
     .map((i) => '<i class="pip ' + (i < page ? 'done' : i === page ? 'on' : '') + '"></i>')
     .join('');
   const controls =
     page === 0
-      ? vol + action('start', '<kbd>ENTER</kbd> 开始')
-      : (skip ? action('skip', icon('skip') + (page === 2 ? '点亮全镇' : '充满核心'), 'dim') : '') +
-        action('step', '<i aria-hidden="true"></i>' + label, 'go');
+      ? vol + action('start', `<kbd>ENTER</kbd> ${t('开始')}`)
+      : (skip
+          ? action('skip', icon('skip') + (page === 2 ? t('点亮全镇') : t('充满核心')), 'dim')
+          : '') + action('step', '<i aria-hidden="true"></i>' + label, 'go');
   if (webMode && page === 5) {
     bar.innerHTML = revealed
       ? '<div class="keys">' +
-        action('reset', icon('redo') + '重玩') +
-        action('world', icon('map') + '切换世界') +
-        action('partner', icon('star') + '更换搭档') +
-        action('achievement', icon('crown') + '成就图鉴') +
+        action('reset', icon('redo') + t('重玩')) +
+        action('world', icon('map') + t('切换世界')) +
+        action('partner', icon('star') + t('年度人格')) +
+        action('achievement', icon('crown') + t('成就图鉴')) +
         '</div><div class="keys">' +
-        action('details', '数据详情', 'dim') +
-        action('poster', icon('save') + '保存年度海报', 'go') +
+        action('details', t('数据详情'), 'dim') +
+        action('poster', icon('save') + t('保存年度海报'), 'go') +
         '</div>'
-      : '<div class="keys">' + back + vol + '</div>' + action('step', '直接揭晓', 'dim');
+      : '<div class="keys">' + back + vol + '</div>' + action('step', t('直接揭晓'), 'dim');
     return;
   }
   if (page === 6) {
     bar.innerHTML =
       '<div class="keys">' +
       (webMode
-        ? action('back', icon('back') + '返回全景') + action('clear', '清除并换存档')
-        : action('reset', icon('redo') + '重玩') + action('badge', icon('gem') + '切换徽章')) +
+        ? action('back', icon('back') + t('返回全景')) + action('clear', t('清除并换存档'))
+        : action('reset', icon('redo') + t('重玩')) +
+          action('badge', icon('gem') + t('切换徽章'))) +
       '</div><div class="keys">' +
       action(
         'privacy',
-        icon(privateMode ? 'lock' : 'open') + (privateMode ? '显示项目名' : '隐藏项目名'),
+        icon(privateMode ? 'lock' : 'open') + (privateMode ? t('显示项目名') : t('隐藏项目名')),
         'dim',
       ) +
-      action('save', icon('save') + '保存年度角色卡', 'go') +
+      action('save', icon('save') + t('保存年度角色卡'), 'go') +
       '</div>';
     return;
   }
@@ -181,26 +184,26 @@ function nav(label = '继续', skip = true) {
       ? webMode
         ? '<div class="keys">' +
           (stats
-            ? action('clear', icon('redo') + '清除并重新导入') +
+            ? action('clear', icon('redo') + t('清除并重新导入')) +
               '<span class="dim">' +
               (example
-                ? '示例数据'
-                : '截至 ' +
+                ? t('示例数据')
+                : `${t('截至')} ` +
                   dateStamp +
-                  (coverage.skipped || coverage.invalid ? ' · 部分未读取' : '')) +
+                  (coverage.skipped || coverage.invalid ? ` ${t('· 部分未读取')}` : '')) +
               '</span>'
             : '<span class="dim">' +
               icon('lock') +
-              ' 本机解析 · 文件不上传</span>' +
-              action('demo', '体验示例')) +
+              ` ${t('本地解析')}</span>` +
+              action('demo', t('体验示例'))) +
           '</div>'
-        : '<span class="dim">本机年度存档　/　截至 ' +
+        : `<span class="dim">${t('本机年度存档　/　截至')} ` +
           dateStamp +
-          (coverage?.skipped || coverage?.invalid ? '　部分记录未读取' : '') +
+          (coverage?.skipped || coverage?.invalid ? `　${t('部分记录未读取')}` : '') +
           '</span>'
       : '<div class="keys">' +
         back +
-        '<span class="track" aria-label="章节进度">' +
+        `<span class="track" aria-label="${t('章节进度')}">` +
         route +
         '</span>' +
         vol +
@@ -264,24 +267,28 @@ const tokenLabel = (raw, rounded) =>
           : raw >= 1000
             ? [Math.round(raw / 1e3), '千']
             : [raw, ''];
+let originalReport,
+  matches = [];
 function useReport(data) {
+  originalReport = data;
+  data = localizeReport(data);
+  if (webMode && data) data = importer.personalize(data);
   ({ hours, dates, diary, stats, projects, badges, title, cutoff, coverage } = data || {});
   example = !!data?.example;
   earned = data?.achievements;
   achievementProgress = webMode && earned ? importer.collectionCounters(data) : undefined;
   achievement = earned?.[0] ?? null;
   if (webMode) world = maxWorld = importer.worldIndex(stats?.rawTokens);
-  partner = webMode
-    ? Math.max(
-        0,
-        importer.cast.findIndex((item) => item.title === title),
-      )
-    : -1;
+  const legacy = webMode ? importer.cast.findIndex((item) => item.title === title) : -1;
+  matches = stats?.profile?.matches ?? [Math.max(0, legacy)];
+  partner = webMode ? matches[0] : -1;
+  if (webMode && stats && !stats.profile?.light) title = importer.cast[partner].title;
   source = !webMode ? 'Codex' : data?.sources?.length === 1 ? data.sources[0] : 'AI';
   brand = webMode ? 'Yearbit' : 'MY CODEX';
   year = webMode ? importer.REPORT_YEAR : Number(cutoff.slice(0, 4));
-  document.title = (example ? '示例 · ' : '') + brand + ' ' + year + ' · 年度存档';
+  if (!webMode) document.title = brand + ' ' + year + ` ${t('· 年度存档')}`;
   document.body.classList.toggle('example', example);
+  $('#stage').dataset.example = t('示例数据');
   dateStamp = cutoff?.replaceAll('-', '.');
   calendarOffset = (new Date(Date.UTC(year, 0, 1)).getUTCDay() + 6) % 7;
   choice = -1;
@@ -290,6 +297,10 @@ function useReport(data) {
   if (!stats) return;
   [tokenNumber, tokenUnit] = tokenLabel(stats.rawTokens, stats.tokens);
   [cachedNumber, cachedUnit] = tokenLabel(stats.rawCached, stats.cached);
+  if (webMode && locale !== 'zh-CN') {
+    cachedNumber = stats.rawCached ? importer.tokenAmount(stats.rawCached) : '0';
+    cachedUnit = '';
+  }
 }
 function importData() {
   importer.showImport({
@@ -302,28 +313,47 @@ function importData() {
     },
   });
 }
+const introTemplate = document.createDocumentFragment();
+if (webMode) for (const node of scene.children) introTemplate.append(node.cloneNode(true));
 function intro() {
-  scene.innerHTML =
-    art('rooms', 0) +
-    '<div class="center start"><h1 class="logo" aria-label="' +
-    brand +
-    ' ' +
-    year +
-    '">' +
-    (webMode
-      ? '<img src="/yearbit-2026.svg" alt="" width="704" height="72">'
-      : [...brand.split(' '), String(year)].map(pixel).join('')) +
-    '</h1><p>这一年，你和 ' +
-    source +
-    ' 一起创造了什么？</p>' +
-    action(
-      'start',
-      '<i aria-hidden="true"></i>' + (webMode && stats ? '重温年度存档' : '读取年度存档'),
-      'go',
-    ) +
-    '</div><div class="tiny">&gt; READY</div>';
+  if (webMode) {
+    // Reuse the server-rendered scene on first load and restore it on replay.
+    if (!scene.hasAttribute('data-ssr')) scene.replaceChildren(introTemplate.cloneNode(true));
+    scene.removeAttribute('data-ssr');
+    scene.querySelector('.logo img').alt = document.title;
+    scene.querySelector('.start p').textContent = t('这一年，你和 {0} 一起创造了什么？', source);
+    const start = scene.querySelector('.start .go');
+    start.disabled = false;
+    start.replaceChildren(start.firstElementChild, stats ? t('重温年度存档') : t('读取年度存档'));
+  } else {
+    scene.innerHTML =
+      art('rooms', 0) +
+      '<div class="center start"><h1 class="logo" aria-label="' +
+      brand +
+      ' ' +
+      year +
+      '">' +
+      [...brand.split(' '), String(year)].map(pixel).join('') +
+      '</h1><p>' +
+      t('这一年，你和 {0} 一起创造了什么？', source) +
+      '</p>' +
+      action('start', '<i aria-hidden="true"></i>' + t('读取年度存档'), 'go') +
+      '</div><div class="tiny">&gt; READY</div>';
+  }
   nav();
-  closeIntro = mountIntro(scene, bar, $('#rooms'), sound);
+  const unmount = mountIntro(scene, bar, $('#rooms'), sound);
+  const removePicker =
+    webMode &&
+    importer.mountLanguagePicker(bar, () => {
+      useReport(originalReport);
+      $('#import-audio').innerHTML = speaker(muted, invite);
+      go(0);
+      bar.querySelector('.language-trigger').focus({ preventScroll: true });
+    });
+  closeIntro = () => {
+    if (removePicker) removePicker();
+    unmount();
+  };
 }
 
 const weekColumn = (day) => Math.floor((day + calendarOffset) / 7);
@@ -392,8 +422,8 @@ function time() {
   scene.innerHTML =
     art('rooms', 2) +
     '<div class="center timeTitle">' +
-    chapter(1, '时间足迹') +
-    '<h2>这一年，你有 <em id="days">0</em> 天在这里</h2></div><div id="calendar"></div><div class="center storyline" aria-live="polite"></div>';
+    chapter(1, t('时间足迹')) +
+    `<h2>${t('这一年，你有')} <em id="days">0</em> <span id="day-unit">${t('天在这里')}</span></h2></div><div id="calendar"></div><div class="center storyline" aria-live="polite"></div>`;
   const grid = $('#calendar');
   rhythm = false;
   grid.innerHTML =
@@ -409,14 +439,15 @@ function time() {
             ? '<span class="month" style="left:' +
               (1 + weekColumn(i) * 1.61) +
               'cqw">' +
-              m +
-              '月</span>'
+              monthLabel(m) +
+              '</span>'
             : '') + '<i class="day"></i>'
         );
       })
       .join('');
-  $('.storyline').innerHTML = '<p class="hint">每格代表一天　　按住 <kbd>SPACE</kbd> 加速</p>';
-  nav('点亮全年', false);
+  $('.storyline').innerHTML =
+    `<p class="hint">${t('每格代表一天　　按住')} <kbd>SPACE</kbd> ${t('加速')}</p>`;
+  nav(t('点亮全年'), false);
   if (!motion) {
     lightDays(dates.length);
     return;
@@ -453,8 +484,14 @@ function lightDays(to) {
           ? 'active'
           : 'seen',
     );
+  if (stats.profile && to < dates.length) {
+    const first = Math.max(dates.indexOf('1'), Math.floor(dates.length / 4));
+    if (progress <= first && to > first)
+      $('.storyline .hint').textContent = stats.overview.join(' · ');
+  }
   progress = to;
   $('#days').textContent = dates.slice(0, to).split('1').length - 1;
+  $('#day-unit').textContent = unitLabel('天在这里', Number($('#days').textContent));
   if (to === dates.length) {
     playNotes([
       [0, 784, 0.092, 0.13],
@@ -464,7 +501,7 @@ function lightDays(to) {
       [0.244, 784, 0.063, 0.37],
     ]);
     timeKey = openDiary($('#calendar'), $('.storyline'), diary, stats, playNotes, year);
-    nav('看看一天的节奏', false);
+    nav(stats.shortRecap ? t('出发去小镇') : t('看看一天的节奏'), false);
   }
 }
 function clockView() {
@@ -475,19 +512,21 @@ function clockView() {
   scene.innerHTML =
     art('rooms', 2) +
     '<div class="center timeTitle">' +
-    chapter(1, '时间足迹') +
-    '<h2>跨过 <em>' +
+    chapter(1, t('时间足迹')) +
+    `<h2>${t('跨过')} <em>` +
     fmt(stats.midnights) +
-    ' 次</em> 午夜，最忙的是' +
+    ` ${unitLabel('次', stats.midnights)}</em> ${t('午夜，最忙的是')}` +
     periodOf(stats.peakHour) +
     '</h2></div>' +
-    '<div id="hours"><div class="hour-plot" role="group" aria-label="每小时发送的消息，左右键切换"></div>' +
+    `<div id="hours"><div class="hour-plot" role="group" aria-label="${t('每小时发送的消息，左右键切换')}"></div>` +
     '<div class="hour-tip" aria-hidden="true"></div><div class="periods" aria-hidden="true"></div></div>' +
     '<div class="center storyline"><p aria-live="polite" aria-atomic="true">' +
-    '<b class="hour-range"></b>　发出了 <b class="hour-count"></b> 条消息<span class="hour-peak"> · 全天最高</span></p>' +
-    '<p class="hint"><span>悬停查看　·　点击固定　·　← → 切换</span><span>轻点柱子查看对应时段</span></p></div>';
+    `<b class="hour-range"></b>　${t('发出了')} <b class="hour-count"></b> <span class="hour-unit">${unitLabel('条消息', hours[stats.peakHour])}</span><span class="hour-peak"> ${t('· 全天最高')}</span></p>` +
+    `<p class="hint"><span>${t('悬停查看　·　点击固定　·　← → 切换')}</span><span>${t('轻点柱子查看对应时段')}</span></p></div>`;
+  if (stats.profile && !stats.midnights)
+    $('.timeTitle h2').textContent = t('最活跃的时段 · {0}', periodOf(stats.peakHour));
   timeKey = openHours($('#hours'), $('.storyline'), hours, stats.peakHour, () => sound([440, 587]));
-  nav('出发去小镇', false);
+  nav(t('出发去小镇'), false);
 }
 function map() {
   project = 0;
@@ -495,9 +534,9 @@ function map() {
     art('final', 2) +
     art('final', 2, 'colored') +
     '<div class="mapTitle">' +
-    chapter(2, '造物之旅') +
+    chapter(2, t('造物之旅')) +
     '<h2>' +
-    (coverage ? '消息最多的项目' : '各月消息最多的项目') +
+    (stats.profile ? t('年度创作足迹') : coverage ? t('消息最多的项目') : t('各月消息最多的项目')) +
     '</h2></div><div class="village">' +
     projects
       .map((p, i) => action('house' + i, '<span>' + escapeText(p[1]) + '</span>', 'house'))
@@ -529,87 +568,98 @@ function visit(i) {
     motion ? 450 : 0,
   );
   spark(80 + i * 160, 157, 20);
-  nav(i === projects.length - 1 ? '进入协作车间' : '下一站', i < projects.length - 1);
+  nav(i === projects.length - 1 ? t('进入协作车间') : t('下一站'), i < projects.length - 1);
 }
 function workshop() {
   power = 0;
   scene.innerHTML =
     art('rooms', 1) +
-    '<button aria-label="为核心充能" data-action="step" class="core"></button><div class="center charge" aria-live="polite"></div>';
+    `<button aria-label="${t('为核心充能')}" data-action="step" class="core"></button><div class="center charge" aria-live="polite"></div>`;
   charge(0);
+}
+function lastCharge() {
+  return stats.shortRecap && !stats.rawTokens ? 2 : 3;
 }
 function charge(n) {
   power = n;
-  const [title, sub] = [
-    ['你的 AI 搭档', '点击核心，启动你和 ' + source + ' 的协作车间。'],
+  const level = n === lastCharge() ? 3 : n;
+  const insight = webMode && n === 2 ? importer.collaboration(stats) : null;
+  const [title, sub] =
+    insight ||
     [
-      '你发出了 <em>' + fmt(stats.messages) + '</em> 条消息',
-      '它们分布在 ' + fmt(stats.threads) + ' 个有你发言的会话中。',
-    ],
-    [
-      (source === 'AI' ? '总共记录了 ' : source + ' 记录了 ') +
-        '<em>' +
-        fmt(stats.commands) +
-        '</em> 条命令',
-      (source === 'Codex'
-        ? '其中 ' + fmt(stats.nonzero) + ' 次返回非零退出码。'
-        : '按终端工具调用统计。') +
-        '以 git status 开头的有 ' +
-        fmt(stats.gitStatus) +
-        ' 次。',
-    ],
-    [
-      stats.rawTokens === 0
-        ? '这份存档没有用量记录'
-        : '共使用约 <em>' +
-          (webMode
-            ? escapeText(importer.tokenAmount(stats.rawTokens))
-            : fmt(tokenNumber) + ' ' + tokenUnit) +
-          '</em> Token',
-      stats.rawTokens === 0
-        ? '本次只根据可读取的消息生成报告。'
-        : '其中约 ' +
-          fmt(cachedNumber) +
-          ' ' +
-          cachedUnit +
-          '是缓存输入。子代理用量占总量的 ' +
-          fmt(stats.subagentPercent) +
-          '%。',
-    ],
-  ][n];
-  $('.core').setAttribute(
-    'aria-label',
-    ['点亮核心', '启动命令台', '唤醒子代理', '寻找年度成就'][n],
-  );
-  $('.factory .art').style.filter = 'brightness(' + [0.62, 0.76, 0.89, 1][n] + ')';
+      [t('你的 AI 搭档'), t('点击核心，启动你和 {0} 的协作车间。', source)],
+      [
+        `${t('你发出了')} <em>` +
+          fmt(stats.messages) +
+          `</em> ${unitLabel('条消息', stats.messages)}`,
+        `${t('它们分布在')} ` +
+          fmt(stats.threads) +
+          ` ${unitLabel('个有你发言的会话中。', stats.threads)}`,
+      ],
+      [
+        (source === 'AI' ? `${t('总共记录了')} ` : source + ` ${t('记录了')} `) +
+          '<em>' +
+          fmt(stats.commands) +
+          `</em> ${unitLabel('条命令', stats.commands)}`,
+        (source === 'Codex'
+          ? `${t('其中')} ` + fmt(stats.nonzero) + ` ${t('次返回非零退出码。')}`
+          : t('按终端工具调用统计。')) +
+          `${t('以 git status 开头的有')} ` +
+          fmt(stats.gitStatus) +
+          ` ${unitLabel('次。', stats.gitStatus)}`,
+      ],
+      [
+        stats.rawTokens === 0
+          ? t('这份存档没有用量记录')
+          : `${t('共使用约')} <em>` +
+            (webMode
+              ? escapeText(importer.tokenAmount(stats.rawTokens))
+              : fmt(tokenNumber) + ' ' + tokenUnit) +
+            '</em> ' +
+            (locale === 'en' ? 'tokens' : 'Token'),
+        stats.rawTokens === 0
+          ? t('本次只根据可读取的消息生成报告。')
+          : `${t('其中约')} ` +
+            escapeText(fmt(cachedNumber)) +
+            ' ' +
+            cachedUnit +
+            `${t('是缓存输入。子代理用量占总量的')} ` +
+            fmt(stats.subagentPercent) +
+            (locale === 'en' || locale === 'ko' ? '%.' : '%。'),
+      ],
+    ][n];
+  const nextLabel = [t('点亮核心'), t('看看协作方式'), t('充满核心'), t('寻找年度成就')][level];
+  $('.core').setAttribute('aria-label', nextLabel);
+  $('.factory .art').style.filter = 'brightness(' + [0.62, 0.76, 0.89, 1][level] + ')';
   $('.charge').innerHTML =
-    chapter(3, '协作车间') +
+    chapter(3, t('协作车间')) +
     '<h2>' +
     title +
     '</h2><p>' +
     sub +
     '</p><div class="meter">' +
-    Array.from({ length: 21 }, (_, i) => '<i class="' + (i < 7 * n ? 'live' : '') + '"></i>').join(
-      '',
-    ) +
+    Array.from(
+      { length: 21 },
+      (_, i) => '<i class="' + (i < 7 * level ? 'live' : '') + '"></i>',
+    ).join('') +
     '</div>';
   $('.charge h2').animate([{ opacity: 0 }, { opacity: 1 }], motion ? 450 : 0);
   spark(320, 121, n * 17);
-  nav(['点亮核心', '启动命令台', '唤醒子代理', '寻找年度成就'][n], n < 3);
+  nav(nextLabel, n < 2);
 }
 function vault() {
-  if (webMode) importer.scenery(world);
+  if (webMode) importer.scenery(world, partner);
   scene.innerHTML =
     art('rooms', 2) +
     '<div class="center vaultTitle">' +
-    chapter(4, '特别的瞬间') +
-    '<h2>带走一枚年度徽章</h2><p>打开宝箱，选一个故事留在' +
-    (webMode ? '海报' : '角色卡') +
-    '上。</p></div><div class="chests"></div><div class="center award" aria-live="polite"></div>';
+    chapter(4, t('特别的瞬间')) +
+    `<h2>${t('带走一枚年度徽章')}</h2><p>${t('打开宝箱，选一个故事留在')}` +
+    (webMode ? t('海报') : t('角色卡')) +
+    `${t('上。')}</p></div><div class="chests"></div><div class="center award" aria-live="polite"></div>`;
   showChest();
 }
 function showChest() {
-  const labels = ['月光宝箱', '匠人宝箱', '指令宝箱', '闪电宝箱'];
+  const labels = [t('月光宝箱'), t('匠人宝箱'), t('指令宝箱'), t('闪电宝箱')];
   const containers = $('.chests');
   $('.vaultTitle p').hidden = choice >= 0;
   if (!containers.children.length) {
@@ -632,14 +682,14 @@ function showChest() {
   });
   $('.award').innerHTML =
     choice < 0
-      ? '<p class="hint">点击宝箱，或按 1 – 4 选择</p>'
-      : '<h2>已佩戴　<em>' +
+      ? `<p class="hint">${t('点击宝箱，或按 1 – 4 选择')}</p>`
+      : `<h2>${t('已佩戴')}　<em>` +
         icon(gems[choice]) +
         escapeText(badges[choice][1]) +
         '</em></h2><p>' +
         escapeText(badges[choice][2]) +
         '</p>';
-  nav(choice < 0 ? '打开月光宝箱' : webMode ? '点亮世界' : '揭晓角色', false);
+  nav(choice < 0 ? t('打开月光宝箱') : webMode ? t('点亮世界') : t('揭晓角色'), false);
 }
 function selectBadge(n) {
   choice = n;
@@ -663,13 +713,14 @@ async function showPartner() {
     badge !== choice
   )
     return;
-  importer.mountPartner(container, canvas, partner, true);
+  importer.mountPartner(container, canvas, partner, matches.length > 1);
 }
 function refreshWorld(immediate = true) {
   worldView?.dispose();
   revealed = false;
   worldView = importer.showWorld(scene, {
     year,
+    sources: originalReport.sources,
     example,
     world,
     partner,
@@ -700,21 +751,25 @@ function reveal(immediate) {
   scene.innerHTML =
     art('final', 0) +
     '<div class="revealText">' +
-    chapter(5, '年度角色', year) +
-    '<h2>正在读取你的存档…</h2><div id="clues"></div></div>';
+    chapter(5, t('年度角色'), year) +
+    `<h2>${t('正在读取你的存档…')}</h2><div id="clues"></div></div>`;
   $('.art img').style.filter = 'brightness(.1) saturate(0)';
-  nav('直接揭晓', false);
+  nav(t('直接揭晓'), false);
   const clues = [
-    ['clock', '时间足迹', '连续活跃 ' + stats.streak + ' 天'],
-    ['map', '主力项目', stats.topProject + ' · ' + stats.share + '%'],
+    [
+      'clock',
+      t('时间足迹'),
+      `${t('连续活跃')} ` + stats.streak + ` ${unitLabel('天', stats.streak)}`,
+    ],
+    ['map', t('主力项目'), stats.topProject + ' · ' + stats.share + '%'],
     [
       'bolt',
-      '协作伙伴',
+      t('协作伙伴'),
       stats.rawTokens === 0
-        ? '共 ' + fmt(stats.threads) + ' 段会话'
-        : '子代理占 Token 总量的 ' + fmt(stats.subagentPercent) + '%',
+        ? `${t('共')} ` + fmt(stats.threads) + ` ${t('段会话')}`
+        : `${t('子代理占 Token 总量的')} ` + fmt(stats.subagentPercent) + '%',
     ],
-    [gems[choice], '佩戴徽章', badges[choice][1]],
+    [gems[choice], t('佩戴徽章'), badges[choice][1]],
   ];
   $('#clues').innerHTML = clues
     .map(
@@ -775,16 +830,16 @@ async function finishReveal(immediate = false) {
   $('.revealText h2').innerHTML = '<em>' + escapeText(title) + '</em>';
   spark(510, 60, 75);
   sound([392, 523, 659, 784, 1046]);
-  nav('查看年度角色卡', false);
+  nav(t('查看年度角色卡'), false);
   later(() => go(6), motion ? 3500 : 2400);
 }
 let portraitReady;
 let privateMode = false;
-const cardFont = document.fonts.load('24px "Fusion Pixel"', '年度角色卡').catch(() => []);
+const cardFont = document.fonts.load('24px "Fusion Pixel"', t('年度角色卡')).catch(() => []);
 function finish() {
   scene.innerHTML =
     (partner >= 0 ? '<div class="partner" hidden></div>' : '') +
-    '<canvas id="result" width="1920" height="960" role="img" aria-label="年度角色卡"></canvas>';
+    `<canvas id="result" width="1920" height="960" role="img" aria-label="${t('年度角色卡')}"></canvas>`;
   nav();
   portraitReady = showPartner();
   drawCard();
@@ -859,7 +914,7 @@ async function drawCard(save = false) {
     c.fillRect(0, 399, 512, 113);
     if (save) {
       c.textAlign = 'center';
-      text('随行搭档  ·  ' + importer.cast[partner].name, 235, 482, 24, cream);
+      text(`${t('随行搭档  ·')}  ` + importer.cast[partner].name, 235, 482, 24, cream);
       c.textAlign = 'start';
     }
   } else {
@@ -870,30 +925,28 @@ async function drawCard(save = false) {
   shade.addColorStop(0.95, '#02212b');
   rect(408, 0, 120, 512, shade);
   const x = 510;
+  const header = webMode
+    ? importer.reportHeader(year, originalReport.sources, example)
+    : { brand, heading: t('{0} AI 使用年报', year) };
+  text(header.brand, x, 28, 16, mint, 460);
+  text(header.heading, x, 64, 29, cream, 293);
+  drawIcon(c, 'crown', 820, 46, 1.5, gold);
   text(
-    (example ? '示例  /  ' : '') +
-      (webMode ? brand.toUpperCase() + (example ? '' : '  /  ' + source.toUpperCase()) : brand) +
-      '  /  ' +
-      year,
-    x,
-    50,
-    21,
-    mint,
-    285,
-  );
-  drawIcon(c, 'crown', 820, 32, 1.5, gold);
-  text(
-    webMode ? 'LV.' + (world + 1) + ' ' + importer.worlds[world].name : '年度通关结算',
+    webMode ? 'LV.' + (world + 1) + ' ' + importer.worlds[world].name : t('年度通关结算'),
     848,
-    50,
+    64,
     21,
     gold,
     158,
   );
-  text(title, x, 121, 54, '#1d5153');
-  text(title, x, 117, 54, cream);
+  text(title, x, 122, 43, '#1d5153', 474);
+  text(title, x, 118, 43, gold, 474);
   text(
-    '最长连续活跃 ' + stats.streak + ' 天    ·    全年跨过 ' + stats.midnights + ' 次午夜',
+    `${t('最长连续活跃')} ` +
+      stats.streak +
+      ` ${unitLabel('天    ·    全年跨过', stats.streak)} ` +
+      stats.midnights +
+      ` ${unitLabel('次午夜', stats.midnights)}`,
     x,
     160,
     21,
@@ -907,7 +960,7 @@ async function drawCard(save = false) {
   number(fmt(stats.messages), 655, 215);
   if (webMode) {
     const amount = importer.tokenAmount(stats.rawTokens);
-    const digits = amount.match(/^([0-9.,]+)([万亿]?)$/);
+    const digits = amount.match(/^([0-9.,]+)([万亿萬億만억KMBT]?)$/);
     if (digits) {
       const width = number(digits[1], 831, 215, digits[2] ? 132 : 158);
       text(digits[2], 832 + width, 256, 24, gold);
@@ -915,58 +968,67 @@ async function drawCard(save = false) {
   } else if (stats.rawTokens === 0) text('—', 844, 251, 42, gold);
   else number(String(tokenNumber), 844, 215);
   if (!webMode) text(tokenUnit, 844 + String(tokenNumber).length * 30, 256, 24, gold);
-  text('活跃天数', x, 294, 21, dim);
-  text('发送消息', 655, 294, 21, dim);
-  text('Token 用量（约）', webMode ? 831 : 844, 294, 20, dim, 155);
+  text(t('活跃天数'), x, 294, 21, dim);
+  text(t('发送消息'), 655, 294, 21, dim);
+  text(t('Token 用量（约）'), webMode ? 831 : 844, 294, 20, dim, 155);
   function line(key, label, detail, y, color = mint) {
     drawIcon(c, key, x, y - 16, 1.5, color);
-    text(label, x + 30, y, 21, color);
+    text(label, x + 30, y, 21, color, 103);
     text(detail, x + 140, y, 21, cream, 336);
   }
   line(
     'map',
-    '主力项目',
-    (privateMode ? '项目 A' : stats.topProject) + ' 占全部消息的 ' + stats.share + '%',
+    t('主力项目'),
+    (privateMode ? t('项目 A') : stats.topProject) + ` ${t('占全部消息的')} ` + stats.share + '%',
     357,
   );
-  line('bolt', '单日高峰', stats.peakDate + '发出 ' + stats.peak + ' 条消息', 393);
+  line(
+    'bolt',
+    t('单日高峰'),
+    stats.peakDate + `${t('发出')} ` + stats.peak + ` ${unitLabel('条消息', stats.peak)}`,
+    393,
+  );
   text(
-    '其中 ' +
+    `${t('其中')} ` +
       stats.peakCount +
-      ' 条给了 ' +
+      ` ${t('条给了')} ` +
       (privateMode
         ? stats.topProject === stats.peakProject
-          ? '项目 A'
-          : '项目 B'
+          ? t('项目 A')
+          : t('项目 B')
         : stats.peakProject),
     x + 140,
     421,
     19,
     dim,
   );
-  line(gems[choice], '年度徽章', badges[choice][1], achievement ? 456 : 475, badges[choice][3]);
+  line(gems[choice], t('年度徽章'), badges[choice][1], achievement ? 456 : 475, badges[choice][3]);
   if (achievement)
     line(
       importer.achievements[achievement][2],
-      '隐藏成就',
+      t('隐藏成就'),
       importer.achievements[achievement][0],
       490,
       gold,
     );
   canvas.setAttribute(
     'aria-label',
-    title +
+    header.heading +
+      ' · ' +
+      header.brand +
+      ' · ' +
+      title +
       '，' +
       fmt(stats.days) +
-      ' 个活跃日，' +
+      ` ${unitLabel('个活跃日，', stats.days)}` +
       fmt(stats.messages) +
-      ' 条消息，' +
+      ` ${unitLabel('条消息，', stats.messages)}` +
       (webMode ? importer.tokenAmount(stats.rawTokens) : fmt(tokenNumber) + ' ' + tokenUnit) +
-      ' Token。年度徽章 ' +
+      ` ${t('Token。年度徽章')} ` +
       badges[choice][1] +
-      (webMode ? '，世界 ' + importer.worlds[world].name : '') +
-      (achievement ? '，隐藏成就 ' + importer.achievements[achievement][0] : '') +
-      (portrait ? '，随行搭档 ' + importer.cast[partner].name : ''),
+      (webMode ? `${t('，世界')} ` + importer.worlds[world].name : '') +
+      (achievement ? `${t('，隐藏成就')} ` + importer.achievements[achievement][0] : '') +
+      (portrait ? `${t('，随行搭档')} ` + importer.cast[partner].name : ''),
   );
   if (save) {
     rect(0, 512, 1024, 64, '#071222');
@@ -974,7 +1036,9 @@ async function drawCard(save = false) {
     text(year + '.01.01 — ' + dateStamp.slice(5), 35, 551, 19, dim);
     drawIcon(c, 'moon', 408, 535, 1.5, gold);
     text(
-      stats.late ? '深夜最晚记录  ' + stats.late : '最高峰  ' + stats.peakHour + ' 点',
+      stats.late
+        ? `${t('深夜最晚记录')}  ` + stats.late
+        : `${t('最高峰')}  ` + stats.peakHour + ` ${t('点')}`,
       441,
       551,
       19,
@@ -997,10 +1061,15 @@ async function drawCard(save = false) {
 function next() {
   if (page === 0) stats ? go(1) : importData();
   else if (page === 1)
-    progress < dates.length ? lightDays(dates.length) : rhythm ? go(2) : clockView();
+    progress < dates.length
+      ? lightDays(dates.length)
+      : rhythm || stats.shortRecap
+        ? go(2)
+        : clockView();
   else if (page === 2) project < projects.length - 1 ? visit(project + 1) : go(3);
-  else if (page === 3) power < 3 ? charge(power + 1) : go(4);
-  else if (page === 4) choice < 0 ? selectBadge(0) : go(5);
+  else if (page === 3) {
+    power < lastCharge() ? charge(power + 1) : go(4);
+  } else if (page === 4) choice < 0 ? selectBadge(0) : go(5);
   else if (page === 5) {
     if (!revealed) finishReveal();
     else if (webMode) worldView.preview();
@@ -1060,14 +1129,16 @@ function dispatch(id) {
         },
       );
     if (id === 'partner')
-      return importer.choosePartner(partner, (index) => {
+      return importer.choosePartner(partner, matches, stats, (index) => {
         partner = index;
-        update([392, [523, 659, 784, 988][partner]]);
+        if (!stats.profile?.light) title = importer.cast[index].title;
+        update([392, [523, 659, 784, 988][partner % 4]]);
       });
   }
   if (id === 'previous-partner' || id === 'next-partner') {
-    partner = importer.nextPartner(partner, id === 'previous-partner' ? -1 : 1);
-    sound([392, [523, 659, 784, 988][partner]]);
+    partner = importer.nextPartner(partner, id === 'previous-partner' ? -1 : 1, matches);
+    if (!stats.profile?.light) title = importer.cast[partner].title;
+    sound([392, [523, 659, 784, 988][partner % 4]]);
     portraitReady = showPartner();
     drawCard();
     spark(144, 255, 16, badges[choice][3]);
@@ -1092,7 +1163,7 @@ function dispatch(id) {
   } else if (id === 'skip') {
     if (page === 1) lightDays(dates.length);
     if (page === 2) visit(projects.length - 1);
-    if (page === 3) charge(3);
+    if (page === 3) charge(lastCharge());
   } else if (id.startsWith('house')) visit(+id.slice(-1));
   else if (id.startsWith('box')) selectBadge(+id.slice(-1));
   else if (id === 'badge') go(4);
@@ -1105,11 +1176,10 @@ function dispatch(id) {
     choice = -1;
     world = maxWorld;
     achievement = earned?.[0] ?? null;
-    if (webMode)
-      partner = Math.max(
-        0,
-        importer.cast.findIndex((item) => item.title === title),
-      );
+    if (webMode) {
+      partner = matches[0];
+      if (!stats.profile?.light) title = importer.cast[partner].title;
+    }
     privateMode = webMode;
     opened.clear();
     go(0);

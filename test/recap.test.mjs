@@ -144,3 +144,18 @@ test('collection counters round trip as numbers, with older snapshots still read
     assert.equal(restoreRecap('navigate'), null);
   }
 });
+
+test('old reports remain readable and invalid profile slots cannot reach the renderer', (t) => {
+  const values = browser(t);
+  saveRecap(report);
+  const old = JSON.parse(values.get('yearbit.recap'));
+  delete old.stats.profile;
+  values.set('yearbit.recap', JSON.stringify(old));
+  assert.equal(restoreRecap('navigate').title, report.title);
+  for (const matches of [[], [55], [1, 1], [0, 1, 2, 3, 4]]) {
+    const broken = structuredClone(report);
+    broken.stats.profile.matches = matches;
+    saveRecap(broken);
+    assert.equal(restoreRecap('navigate'), null);
+  }
+});

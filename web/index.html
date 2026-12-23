@@ -1,15 +1,30 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="{{lang}}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#061224" />
     <meta name="referrer" content="no-referrer" />
-    <meta
-      name="description"
-      content="读取本机的 Codex 和 Claude Code 存档，点亮全年足迹，生成像素年度海报。文件留在浏览器里。"
-    />
-    <title>Yearbit 2026 · 像素年度存档</title>
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}" />
+    <link rel="canonical" href="{{url}}" />
+    {{alternates}}
+    <meta property="og:site_name" content="Yearbit" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="{{ogLocale}}" />
+    <meta property="og:url" content="{{url}}" />
+    <meta property="og:title" content="{{title}}" />
+    <meta property="og:description" content="{{description}}" />
+    <meta property="og:image" content="{{image}}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="{{alt}}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="{{title}}" />
+    <meta name="twitter:description" content="{{description}}" />
+    <meta name="twitter:image" content="{{image}}" />
+    <meta name="twitter:image:alt" content="{{alt}}" />
+    <script type="application/ld+json">{{schema}}</script>
     <meta name="application-name" content="Yearbit" />
     <meta name="apple-mobile-web-app-title" content="Yearbit" />
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
@@ -25,20 +40,28 @@
   <body data-import>
     <main id="game">
       <div id="stage">
-        <div id="scene" tabindex="-1"><p class="center start">正在点亮书房…</p></div>
+        <div id="scene" data-ssr class="intro" tabindex="-1">
+          <div class="art" style="--strip:0"><img alt="" src="/rooms.png" fetchpriority="high" /></div>
+          <div class="center start">
+            <h1 class="logo"><img src="/yearbit-2026.svg" alt="{{title}}" width="704" height="72" /></h1>
+            <p>{{question}}</p>
+            <button class="go" data-action="start" disabled><i aria-hidden="true"></i>{{start}}</button>
+          </div>
+          <div class="tiny">&gt; READY</div>
+        </div>
         <canvas id="fx" width="640" height="320" aria-hidden="true"></canvas>
-        <div id="bar"></div>
+        <div id="bar"><span class="dim">{{privacy}}</span><span>{{demo}}</span></div>
       </div>
-      <div class="portrait">横屏可放大画面 · 请在存有记录的电脑上导入</div>
+      <div class="portrait" data-copy="rotate">{{rotate}}</div>
     </main>
     <dialog id="importer" aria-labelledby="import-title">
       <header>
         <span id="status"></span>
         <button id="import-audio" data-action="audio"></button>
-        <button id="dismiss" aria-label="关闭导入">×</button>
+        <button id="dismiss" data-aria="dismiss" aria-label="{{dismiss}}">×</button>
       </header>
       <section id="select">
-        <h2 id="import-title">选择 2026 年度存档</h2>
+        <h2 id="import-title" data-copy="importTitle">{{importTitle}}</h2>
         <div id="party" hidden>
           <div class="member" id="codex-member">
             <svg
@@ -94,23 +117,20 @@
         </div>
         <div id="inventory"></div>
         <details class="locator" id="locator" open>
-          <summary>找不到文件夹？</summary>
-          <button id="manual" aria-expanded="false">查看默认路径</button>
+          <summary data-copy="folderHelp">{{folderHelp}}</summary>
+          <button id="manual" aria-expanded="false" data-copy="manual">{{manual}}</button>
           <div id="guide">
-            <p>在终端运行命令，选中目录后按回车。需要 Node.js 20+。</p>
+            <p data-copy="instructions">{{instructions}}</p>
             <div class="command">
-              <input id="command" readonly aria-label="定位工具命令" spellcheck="false" /><button
-                id="copy"
-              >
-                复制命令
-              </button>
+              <input id="command" readonly data-aria="command" aria-label="{{command}}" spellcheck="false" /><button
+                id="copy" data-copy="copy">{{copy}}</button>
             </div>
-            <small>Yearbit 定位工具只检查本机路径和文件信息。</small>
+            <small data-copy="locatorPrivacy">{{locatorPrivacy}}</small>
           </div>
           <div id="paths" hidden>
             <p id="shortcut"></p>
             <code id="locations"></code>
-            <small>路径可能已自定义。只选存档子目录，请勿导入整个配置目录。</small>
+            <small data-copy="paths">{{paths}}</small>
           </div>
         </details>
         <button id="drop" type="button">
@@ -125,31 +145,31 @@
             <path fill="#935039" d="M19 15h2v3h3v2h-3v3h-2v-3h-3v-2h3z" />
           </svg>
           <span
-            ><strong id="drag-label">拖入存档文件夹，或点击选择</strong>
-            <small id="drag-hint">Codex 和 Claude Code 可以一起拖入，也可以分次添加</small></span
+            ><strong id="drag-label" data-copy="drop">{{drop}}</strong>
+            <small id="drag-hint" data-copy="hint">{{hint}}</small></span
           >
         </button>
         <input hidden type="file" id="directory" webkitdirectory multiple />
         <input hidden type="file" id="files" multiple accept=".jsonl,.zst" />
         <div class="row fallback">
-          <button id="pick-files">选择文件</button
-          ><span id="summary" role="status">支持 Codex 和 Claude Code</span>
+          <button id="pick-files" data-copy="files">{{files}}</button
+          ><span id="summary" role="status" data-copy="supported">{{supported}}</span>
         </div>
         <p id="notice" role="status"></p>
-        <small>读完后，统计结果（含项目名）会保存在此浏览器。刷新页面即可清除。</small>
+        <small data-copy="saved">{{saved}}</small>
         <div class="row bottom">
-          <span class="local"></span><button class="primary" id="scan" disabled>开始读取 ▶</button>
+          <span class="local"></span><button class="primary" id="scan" disabled data-copy="scan">{{scan}}</button>
         </div>
       </section>
       <section id="reading" hidden>
-        <h2 id="reading-title" tabindex="-1">正在翻阅存档</h2>
+        <h2 id="reading-title" tabindex="-1" data-copy="reading">{{reading}}</h2>
         <div class="sky" aria-hidden="true">
           <div class="runner" id="runners"></div>
         </div>
         <div
           id="meter"
           role="progressbar"
-          aria-label="存档读取进度"
+          data-aria="progress" aria-label="{{progress}}"
           aria-valuemin="0"
           aria-valuemax="100"
         >
@@ -160,21 +180,18 @@
         <p id="issues"></p>
         <div id="repair" hidden>
           <input hidden id="repair-directory" type="file" webkitdirectory multiple />
-          <button id="proceed">跳过这些文件</button>
-          <button id="retry" class="primary">选择目录补读</button>
+          <button id="proceed" data-copy="skip">{{skip}}</button>
+          <button id="retry" class="primary" data-copy="retry">{{retry}}</button>
         </div>
         <details id="method" hidden>
-          <summary>统计范围与隐私</summary>
-          <p>
-            按本机时区统计所选文件中 2026 年的记录。消息尽量排除工具结果与自动任务。命令和 Token
-            包含子代理，估算用量仅供回顾。项目按末级目录或仓库名归类。
-          </p>
-          <p>年度海报不含项目名，详情页角色卡默认隐藏项目名。刷新网页或清除并重新导入可删除本机报告。</p>
+          <summary data-copy="scope">{{scope}}</summary>
+          <p data-copy="methodology">{{methodology}}</p>
+          <p data-copy="privacyDetails">{{privacyDetails}}</p>
         </details>
         <div class="row bottom">
-          <span class="local"></span><button id="cancel">取消读取</button
-          ><button id="adjust" hidden>调整存档</button
-          ><button class="primary" id="enter" hidden>点亮足迹 ▶</button>
+          <span class="local"></span><button id="cancel" data-copy="cancel">{{cancel}}</button
+          ><button id="adjust" hidden data-copy="adjust">{{adjust}}</button
+          ><button class="primary" id="enter" hidden data-copy="enter">{{enter}}</button>
         </div>
       </section>
     </dialog>
@@ -184,7 +201,11 @@
       src="/finale-art.png"
       alt=""
     />
-    <noscript>需要开启 JavaScript 才能在本机解析存档。</noscript>
+    <noscript>
+      <p>{{description}}</p>
+      <p>{{noscript}}</p>
+      <nav>{{languageLinks}}</nav>
+    </noscript>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

@@ -1,76 +1,163 @@
+import { t, unitLabel, onLanguageChange } from './i18n.mjs';
 // Name, condition, pixel emblem, target, unit and a short caption for the world view.
 // One-off events have no measurable distance to completion.
-export const achievements = {
-  owl: ['夜行动物', '在 00:00–04:59 累计发出至少 101 条消息', 'moon', 101, '条消息', '凌晨发出'],
-  bird: ['早起的鸟儿', '有 30 天在 05:00–07:59 发过消息', 'sunrise', 30, '天', '清晨活跃'],
-  last: [
-    '再改最后一版',
-    '在同一会话中，23 点和次日凌晨 3 点都发过消息',
-    'clock',
-    null,
-    '从深夜聊到次日凌晨',
-  ],
-  clock: ['时区自由', '全年合计，24 个整点时段都发过消息', 'clock', 24, '个时段', '覆盖全天'],
-  week: ['七日之约', '连续活跃至少 7 天', 'flame', 7, '天', '最长连续活跃'],
-  month: ['风雨无阻', '连续活跃至少 30 天', 'shield', 30, '天', '最长连续活跃'],
-  year: ['今天也不例外', '全年活跃至少 300 天', 'sun', 300, '天', '全年活跃'],
-  back: ['久别重逢', '中断至少 30 天后又回来发消息', 'redo', 30, '天', '离开后再度活跃，间隔'],
-  maker: ['开坑专业户', '这一年动手做过至少 30 个有名称的项目', 'map', 30, '个', '参与项目'],
-  octopus: [
-    '章鱼开发者',
-    '同一天在至少 8 个有名称的项目间穿梭',
-    'branch',
-    8,
-    '个项目',
-    '单日最多参与',
-  ],
-  revive: [
-    '项目复活术',
-    '在搁置至少 90 天的同名项目中再次发消息',
-    'sprout',
-    90,
-    '天',
-    '重启前搁置',
-  ],
-  focus: ['一生只爱一个', '至少 500 条消息中，九成以上给了同一个有名称的项目', 'heart'],
-  photos: ['能截图就不打字', '这一年发出了至少 1,000 张图片', 'photo', 1000, '张', '全年发图'],
-  serial: ['长篇连载', '在一段会话里发出至少 200 条消息', 'book', 200, '条消息', '单次会话最多'],
-  saga: [
-    '洗耳恭听',
-    '同一段会话从头到尾跨越至少 30 个日历日',
-    'hourglass',
-    30,
-    '天',
-    '最长会话跨度',
-  ],
-  peak: ['千言万语', '一天里发出了至少 500 条消息', 'bolt', 500, '条消息', '单日最多'],
-  duo: ['左右开弓', '同一天用过 Codex 和 Claude Code', 'duo', null, '同一天与两位搭档协作'],
-  quick: [
-    '两边都不得罪',
-    '在 60 秒内分别给 Codex 和 Claude Code 发过消息',
-    'bolt',
-    null,
-    '一分钟内切换两位搭档',
-  ],
-  team: [
-    '三人行',
-    '和 Codex、Claude Code 一起做过同名项目',
-    'branch',
-    null,
-    '两位搭档参与同一项目',
-  ],
-  lead: ['AI 项目经理', '用量达到 100 万 Token，子代理占比至少一成', 'crown'],
-  status: ['先看看状态', '执行 git status 至少 1,000 次', 'terminal', 1000, '次', '查看状态'],
-  commander: ['指挥官', '执行了至少 10,000 条命令', 'flag', 10000, '条', '累计执行命令'],
-  weekend: ['周末失踪人口', '有至少 60 个周末日留下了记录', 'star', 60, '天', '周末活跃'],
-  newyear: [
-    '新年第一行代码',
-    '1 月 1 日 00:00–04:59 发过消息',
-    'spark',
-    null,
-    '元旦凌晨留下第一条消息',
-  ],
-};
+export let achievements;
+onLanguageChange(() => {
+  achievements = {
+    owl: [
+      t('夜行动物'),
+      t('在 00:00–04:59 累计发出至少 101 条消息'),
+      'moon',
+      101,
+      t('条消息'),
+      t('凌晨发出'),
+    ],
+    bird: [
+      t('早起的鸟儿'),
+      t('有 30 天在 05:00–07:59 发过消息'),
+      'sunrise',
+      30,
+      t('天'),
+      t('清晨活跃'),
+    ],
+    last: [
+      t('再改最后一版'),
+      t('在同一会话中，23 点和次日凌晨 3 点都发过消息'),
+      'clock',
+      null,
+      t('从深夜聊到次日凌晨'),
+    ],
+    clock: [
+      t('时区自由'),
+      t('全年合计，24 个整点时段都发过消息'),
+      'clock',
+      24,
+      t('个时段'),
+      t('覆盖全天'),
+    ],
+    week: [t('七日之约'), t('连续活跃至少 7 天'), 'flame', 7, t('天'), t('最长连续活跃')],
+    month: [t('风雨无阻'), t('连续活跃至少 30 天'), 'shield', 30, t('天'), t('最长连续活跃')],
+    year: [t('今天也不例外'), t('全年活跃至少 300 天'), 'sun', 300, t('天'), t('全年活跃')],
+    back: [
+      t('久别重逢'),
+      t('中断至少 30 天后又回来发消息'),
+      'redo',
+      30,
+      t('天'),
+      t('离开后再度活跃，间隔'),
+    ],
+    maker: [
+      t('开坑专业户'),
+      t('这一年动手做过至少 30 个有名称的项目'),
+      'map',
+      30,
+      t('个'),
+      t('参与项目'),
+    ],
+    octopus: [
+      t('章鱼开发者'),
+      t('同一天在至少 8 个有名称的项目间穿梭'),
+      'branch',
+      8,
+      t('个项目'),
+      t('单日最多参与'),
+    ],
+    revive: [
+      t('项目复活术'),
+      t('在搁置至少 90 天的同名项目中再次发消息'),
+      'sprout',
+      90,
+      t('天'),
+      t('重启前搁置'),
+    ],
+    focus: [t('一生只爱一个'), t('至少 500 条消息中，九成以上给了同一个有名称的项目'), 'heart'],
+    photos: [
+      t('能截图就不打字'),
+      t('这一年发出了至少 1,000 张图片'),
+      'photo',
+      1000,
+      t('张'),
+      t('全年发图'),
+    ],
+    serial: [
+      t('长篇连载'),
+      t('在一段会话里发出至少 200 条消息'),
+      'book',
+      200,
+      t('条消息'),
+      t('单次会话最多'),
+    ],
+    saga: [
+      t('洗耳恭听'),
+      t('同一段会话从头到尾跨越至少 30 个日历日'),
+      'hourglass',
+      30,
+      t('天'),
+      t('最长会话跨度'),
+    ],
+    peak: [
+      t('千言万语'),
+      t('一天里发出了至少 500 条消息'),
+      'bolt',
+      500,
+      t('条消息'),
+      t('单日最多'),
+    ],
+    duo: [
+      t('左右开弓'),
+      t('同一天用过 Codex 和 Claude Code'),
+      'duo',
+      null,
+      t('同一天与两位搭档协作'),
+    ],
+    quick: [
+      t('两边都不得罪'),
+      t('在 60 秒内分别给 Codex 和 Claude Code 发过消息'),
+      'bolt',
+      null,
+      t('一分钟内切换两位搭档'),
+    ],
+    team: [
+      t('三人行'),
+      t('和 Codex、Claude Code 一起做过同名项目'),
+      'branch',
+      null,
+      t('两位搭档参与同一项目'),
+    ],
+    lead: [t('AI 项目经理'), t('用量达到 100 万 Token，子代理占比至少一成'), 'crown'],
+    status: [
+      t('先看看状态'),
+      t('执行 git status 至少 1,000 次'),
+      'terminal',
+      1000,
+      t('次'),
+      t('查看状态'),
+    ],
+    commander: [
+      t('指挥官'),
+      t('执行了至少 10,000 条命令'),
+      'flag',
+      10000,
+      t('条'),
+      t('累计执行命令'),
+    ],
+    weekend: [
+      t('周末失踪人口'),
+      t('有至少 60 个周末日留下了记录'),
+      'star',
+      60,
+      t('天'),
+      t('周末活跃'),
+    ],
+    newyear: [
+      t('新年第一行代码'),
+      t('1 月 1 日 00:00–04:59 发过消息'),
+      'spark',
+      null,
+      t('元旦凌晨留下第一条消息'),
+    ],
+  };
+});
 
 const fmt = (n) => n.toLocaleString('en-US');
 const percent = (ratio) => Math.floor(ratio * 1000) / 10 + '%';
@@ -86,16 +173,16 @@ export function progressFor(id, values, stats) {
     const total = focus ? stats.messages : stats.rawTokens;
     const share = total ? current / total : 0;
     const ratio = Math.min(total / (focus ? 500 : 1e6), share / (focus ? 0.9 : 0.1));
-    const caption = (focus ? '主力项目占比 ' : '子代理占比 ') + percent(share);
+    const caption = (focus ? `${t('主力项目占比')} ` : `${t('子代理占比')} `) + percent(share);
     return {
       ratio,
       caption,
-      detail: fmt(total) + (focus ? ' 条消息' : ' Token') + ' · ' + caption,
+      detail: fmt(total) + (focus ? ` ${unitLabel('条消息', total)}` : ' Token') + ' · ' + caption,
     };
   }
   return {
     ratio: current / goal,
-    caption: prefix + ' ' + fmt(current) + ' ' + unit,
+    caption: prefix + ' ' + fmt(current) + ' ' + unitLabel(unit, current),
     detail: fmt(current) + ' / ' + fmt(goal) + ' ' + unit,
   };
 }

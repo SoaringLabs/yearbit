@@ -165,6 +165,7 @@ export async function collect(input, start, end, notify = () => {}) {
     tokens: 0,
     cached: 0,
     agentTokens: 0,
+    agentDays: new Set(),
     skipped: input.skipped,
     invalid: 0,
   };
@@ -182,7 +183,10 @@ export async function collect(input, start, end, notify = () => {}) {
     result.invalid += s.invalid;
     result.tokens += s.tokens;
     result.cached += s.cached;
-    if (s.agent) result.agentTokens += s.tokens;
+    if (s.agent) {
+      result.agentTokens += s.tokens;
+      for (const date of s.agentDays) result.agentDays.add(date);
+    }
     for (const cmd of s.commands) {
       if (cmdSeen.has(cmd.key)) continue;
       cmdSeen.add(cmd.key);

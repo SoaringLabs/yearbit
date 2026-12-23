@@ -1,3 +1,5 @@
+import { origin, paths } from './site.mjs';
+import { headers } from './render.mjs';
 import {
   readFile,
   writeFile,
@@ -24,7 +26,8 @@ const filename = useNpm ? null : locator.name + '-' + locator.version + '.tgz';
 const files = [
   'rooms.png',
   'finale-art.png',
-  'web/index.html',
+  'web/site.mjs',
+  ...Object.values(paths).map((path) => 'web/brand/share' + path + '.png'),
   'web/import.css',
   'web/brand/yearbit.svg',
   'web/brand/yearbit-2026.svg',
@@ -34,7 +37,15 @@ const files = [
   'web/brand/icon-192.png',
   'web/brand/icon-512.png',
   'web/brand/site.webmanifest',
+  'web/i18n.mjs',
+  'web/language-menu.mjs',
+  'web/en.mjs',
+  'web/ja.mjs',
+  'web/ko.mjs',
+  'web/zh-Hant.mjs',
+  'web/localize-report.mjs',
   'web/import.mjs',
+  'web/personality.mjs',
   'web/reading.mjs',
   'web/stories.mjs',
   'web/recap.mjs',
@@ -47,6 +58,9 @@ const files = [
   'web/horizons.webp',
   'web/cosmos.webp',
   'web/heroes.webp',
+  'web/crew1.png',
+  'web/crew2.png',
+  'cli/profile.mjs',
   'web/companions.webp',
   'web/files.mjs',
   'web/scan.mjs',
@@ -70,10 +84,7 @@ const files = [
 ];
 try {
   for (const name of files) {
-    const dest = join(
-      out,
-      name === 'web/index.html' ? 'index.html' : name.replace(/^(service|web\/brand)\//, ''),
-    );
+    const dest = join(out, name.replace(/^(service|web\/brand)\//, ''));
     await mkdir(dirname(dest), { recursive: true });
     await copyFile(join(root, name.replace('ZSTD-LICENSE.txt', 'ZSTD-LICENSE')), dest);
   }
@@ -87,13 +98,23 @@ try {
     join(out, 'web/version.mjs'),
     'export const locatorFile = ' + JSON.stringify(filename) + ';\n',
   );
-  const csp =
-    "default-src 'none'; manifest-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; worker-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
   await writeFile(
     join(out, '_headers'),
-    '/*\n  Content-Security-Policy: ' +
-      csp +
-      '\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Cache-Control: no-cache\n',
+    '/*\n' +
+      Object.entries(headers)
+        .map(([k, v]) => '  ' + k + ': ' + v + '\n')
+        .join(''),
+  );
+  await writeFile(
+    join(out, 'robots.txt'),
+    'User-agent: *\nAllow: /\nSitemap: ' + origin + '/sitemap.xml\n',
+  );
+  const urls = Object.values(paths).map((path) => '<url><loc>' + origin + path + '</loc></url>');
+  await writeFile(
+    join(out, 'sitemap.xml'),
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      urls.join('\n') +
+      '\n</urlset>\n',
   );
   const site = join(dist, 'site');
   if (

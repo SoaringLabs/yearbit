@@ -20,10 +20,13 @@ const files = new Map(
     'Fusion-Pixel-LICENSE.txt',
   ].map((file) => ['/' + file, 'service/' + file]),
 );
+for (const name of ['site', 'i18n', 'en', 'ja', 'ko', 'zh-Hant', 'localize-report'])
+  files.set('/web/' + name + '.mjs', 'web/' + name + '.mjs');
 files.set('/', 'service/index.html');
 for (const file of ['rooms.png', 'finale-art.png']) files.set('/' + file, file);
 const types = {
   html: 'text/html; charset=utf-8',
+  mjs: 'text/javascript; charset=utf-8',
   js: 'text/javascript; charset=utf-8',
   css: 'text/css',
   woff2: 'font/woff2',

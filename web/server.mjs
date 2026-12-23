@@ -1,10 +1,12 @@
+import { handlePage } from './render.mjs';
 import { createServer } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { extname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+const template = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const dir = fileURLToPath(new URL('../dist/site/', import.meta.url));
 const types = {
-  '.html': 'text/html; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -22,7 +24,7 @@ const routes = new Map(
     .filter((name) => types[extname(name)])
     .map((name) => ['/' + name.split(sep).join('/'), name]),
 );
-routes.set('/', 'index.html');
+
 const headers = Object.fromEntries(
   (await readFile(join(dir, '_headers'), 'utf8'))
     .trim()
@@ -36,7 +38,16 @@ const server = createServer(async (req, res) => {
     return res.writeHead(403).end();
   if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405).end();
   const name = routes.get(req.url.split('?')[0]);
-  if (!name) return res.writeHead(404).end();
+  if (!name) {
+    const request = new Request('http://127.0.0.1' + req.url, {
+      method: req.method,
+      headers: req.headers,
+    });
+    const response = handlePage(request, template);
+    return res
+      .writeHead(response.status, Object.fromEntries(response.headers))
+      .end(await response.text());
+  }
   try {
     const body = await readFile(join(dir, name));
     res

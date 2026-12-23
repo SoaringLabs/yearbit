@@ -1,3 +1,5 @@
+import { evidence, wish, traits } from './personality.mjs';
+import { unitLabel, t } from './i18n.mjs';
 import { settlement } from './settlement.mjs';
 import { drawPoster, drawStats, medal, previewPoster } from './posters.mjs';
 import { cast, drawPin, loadCast, portrait } from '../companions.js';
@@ -9,7 +11,7 @@ const assets = new Map();
 function load(name) {
   if (!assets.has(name)) {
     const img = new Image();
-    img.src = '/web/' + name + '.webp';
+    img.src = '/web/' + name + (name.startsWith('crew') ? '.png' : '.webp');
     assets.set(
       name,
       img
@@ -24,8 +26,9 @@ function load(name) {
   return assets.get(name);
 }
 
-export function scenery(index) {
-  return Promise.all([load(index < 3 ? 'horizons' : 'cosmos'), load('heroes')]);
+const atlas = (id) => load(id < 4 ? 'heroes' : id < 8 ? 'crew1' : 'crew2');
+export function scenery(index, partner = 0) {
+  return Promise.all([load(index < 3 ? 'horizons' : 'cosmos'), atlas(partner)]);
 }
 
 // Source rows have slightly different heights. Exclude the seams between scenes.
@@ -48,6 +51,22 @@ function hero(ctx, image, partner, x, floor, size) {
   ctx.fillStyle = '#04071988';
   ctx.fillRect(x - size * 0.34, floor - size * 0.045, size * 0.68, size * 0.06);
   ctx.fillRect(x - size * 0.26, floor - size * 0.065, size * 0.52, size * 0.1);
+  if (partner >= 4) {
+    const w = image.naturalWidth / 2,
+      h = image.naturalHeight / 2;
+    ctx.drawImage(
+      image,
+      (partner % 2) * w,
+      (partner % 4 >= 2 ? 1 : 0) * h,
+      w,
+      h,
+      x - size / 2,
+      floor - size,
+      size,
+      size,
+    );
+    return;
+  }
   const top = partner < 2 ? 0 : 617;
   const height = partner < 2 ? 615 : 637;
   ctx.drawImage(
@@ -64,9 +83,9 @@ function hero(ctx, image, partner, x, floor, size) {
 }
 
 export async function worldPortrait(index, partner, choice, color) {
-  const [bg, sprite] = await scenery(index);
+  const [bg, sprite] = await scenery(index, partner);
   if (!bg || !sprite) {
-    const image = await loadCast();
+    const image = partner < 4 ? await loadCast() : sprite;
     return image && portrait(image, partner, choice, color);
   }
   const canvas = document.createElement('canvas');
@@ -103,29 +122,39 @@ function honors(state, data) {
   }
   const story = [
     state.stats.late
-      ? '最晚一条消息 · 凌晨 ' + state.stats.late
-      : '今年第一条消息 · ' + state.stats.overview[0],
-    '最长连续活跃 ' + state.stats.streak + ' 天',
+      ? `${t('最晚一条消息 · 凌晨')} ` + state.stats.late
+      : `${t('今年第一条消息 ·')} ` + state.stats.overview[0],
+    `${t('最长连续活跃')} ` + state.stats.streak + ` ${unitLabel('天', state.stats.streak)}`,
     state.peakImages
-      ? '单日最多发出 ' + state.peakImages.toLocaleString('en-US') + ' 张图片'
-      : '主力项目占消息总数的 ' + state.stats.share + '%',
+      ? `${t('单日最多发出')} ` +
+        state.peakImages.toLocaleString('en-US') +
+        ` ${unitLabel('张图片', state.peakImages)}`
+      : `${t('主力项目占消息总数的')} ` + state.stats.share + '%',
     state.stats.peak
-      ? '单日发出 ' + state.stats.peak.toLocaleString('en-US') + ' 条消息'
+      ? `${t('单日发出')} ` +
+        state.stats.peak.toLocaleString('en-US') +
+        ` ${unitLabel('条消息', state.stats.peak)}`
       : state.badge[2],
   ];
+  if (
+    state.stats.profile &&
+    ((state.choice === 1 && state.stats.streak === 1) ||
+      (state.choice === 2 && !state.stats.profile.stops.length && !state.peakImages))
+  )
+    story[state.choice] = state.badge[2];
   button('badge', badge, story[state.choice]);
   if (selected) {
     const { caption } = progressFor(state.achievement, state.achievementProgress, state.stats);
-    button('achievement', selected, caption ?? '已解锁 · 查看成就图鉴');
+    button('achievement', selected, caption ?? t('已解锁 · 查看成就图鉴'));
   } else {
     const caption = !state.earned
-      ? '查看全部解锁条件'
+      ? t('查看全部解锁条件')
       : state.earned.length
-        ? '选择一枚成就展示'
-        : '看看怎样解锁第一枚';
+        ? t('选择一枚成就展示')
+        : t('看看怎样解锁第一枚');
     button(
       'achievement',
-      { icon: 'crown', color: '#ffde8a', label: '成就图鉴', name: data.metrics[3].value },
+      { icon: 'crown', color: '#ffde8a', label: t('成就图鉴'), name: data.metrics[3].value },
       caption,
     );
   }
@@ -145,18 +174,18 @@ export function showWorld(scene, state) {
   scene.innerHTML =
     '<canvas class="vista" role="img" aria-hidden="true"></canvas>' +
     '<canvas class="totals" aria-hidden="true"></canvas>' +
-    '<div class="energy"><p></p><h2></h2><p>这些足迹，点亮了怎样的世界？</p></div>' +
-    '<p class="world-error" role="alert" hidden>场景加载失败，请重试。 <button data-action="retry-world">重试</button></p>';
+    `<div class="energy"><p></p><h2></h2><p>${t('这些足迹，点亮了怎样的世界？')}</p></div>` +
+    `<p class="world-error" role="alert" hidden>${t('场景加载失败，请重试。')} <button data-action="retry-world">${t('重试')}</button></p>`;
   scene.append(honors(state, data));
   const canvas = scene.querySelector('.vista'),
     totals = scene.querySelector('.totals');
   const energy = scene.querySelector('.energy');
   energy.querySelector('p').textContent = stats.rawTokens
-    ? '这一年，你和 AI 共同消耗了'
-    : '这一年，存档里没有 Token 记录';
+    ? t('这一年，你和 AI 共同消耗了')
+    : t('这一年，存档里没有 Token 记录');
   energy.querySelector('h2').textContent = stats.rawTokens
     ? tokenAmount(stats.rawTokens) + ' Token'
-    : '每一次对话，都算数';
+    : t('每一次对话，都算数');
   let art, frame;
   function paint() {
     if (!art) return;
@@ -164,7 +193,7 @@ export function showWorld(scene, state) {
     drawStats(totals, data, compact.matches);
   }
   const ready = Promise.all([
-    scenery(world),
+    scenery(world, partner),
     document.fonts.load('24px "Fusion Pixel"', data.description).catch(() => []),
   ]).then(([[bg, sprite]]) => {
     if (!canvas.isConnected) return;
@@ -226,29 +255,33 @@ export function showWorld(scene, state) {
   };
 }
 
-export function choosePartner(selected, select) {
+export function choosePartner(selected, matches, stats, select) {
   picker(
-    '更换搭档',
-    '搭档可以自由更换，年度称号保持不变。',
-    cast.map(({ name }, id) => ({
+    t('年度人格'),
+    [
+      matches.length > 1 ? t('★ 为推荐人格，切换后海报也会更新。') : wish(selected),
+      ...traits(stats),
+    ].join('  ·  '),
+    matches.map((id, i) => ({
       id,
-      label: name,
-      detail: id === selected ? '同行中' : '选择搭档',
+      label: (i === 0 ? '★ ' : '') + (stats.profile?.light ? t('新生型造物者') : cast[id].title),
+      detail: evidence(id, stats) || cast[id].name,
       thumbnail: async (ctx) => {
-        const sprite = await load('heroes');
+        const sprite = await atlas(id);
         hero(ctx, sprite, id, 144, 141, 137);
       },
     })),
     selected,
     select,
+    'personas',
   );
 }
 
-function picker(title, note, options, selected, select) {
+function picker(title, note, options, selected, select, type = '') {
   const dialog = document.createElement('dialog');
-  dialog.className = 'collection';
+  dialog.className = ('collection ' + type).trim();
   dialog.setAttribute('aria-label', title);
-  dialog.innerHTML = `<header><h2>${title}</h2><button aria-label="关闭">×</button></header>
+  dialog.innerHTML = `<header><h2>${title}</h2><button aria-label="${t('关闭')}">×</button></header>
     <p></p><section></section>`;
   dialog.querySelector('p').textContent = note;
   dialog.querySelector('button').onclick = () => dialog.close();
@@ -280,7 +313,12 @@ export function chooseWorld(max, selected, select) {
   const options = worlds.map(({ name, min }, id) => ({
     id,
     label: 'LV.' + (id + 1) + ' ' + name,
-    detail: id > max ? tokenAmount(min) + ' Token 解锁' : id === max ? '本年抵达' : '已点亮',
+    detail:
+      id > max
+        ? tokenAmount(min) + ` ${t('Token 解锁')}`
+        : id === max
+          ? t('本年抵达')
+          : t('已点亮'),
     locked: id > max,
     thumbnail: async (ctx) => {
       const [bg] = await scenery(id);
@@ -288,8 +326,12 @@ export function chooseWorld(max, selected, select) {
     },
   }));
   picker(
-    '切换世界',
-    '已点亮 ' + (max + 1) + ' / ' + worlds.length + '　·　换个地方，带上同一位搭档。',
+    t('切换世界'),
+    `${t('已点亮')} ` +
+      (max + 1) +
+      ' / ' +
+      worlds.length +
+      `　${t('·　换个地方，带上同一位搭档。')}`,
     options,
     selected,
     select,
@@ -299,11 +341,11 @@ export function chooseWorld(max, selected, select) {
 export function chooseAchievement({ earned, achievement, achievementProgress, stats }, select) {
   const dialog = document.createElement('dialog');
   dialog.className = 'collection album';
-  dialog.setAttribute('aria-label', '成就图鉴');
-  dialog.innerHTML = `<header><h2>成就图鉴</h2><button aria-label="关闭">×</button></header>
+  dialog.setAttribute('aria-label', t('成就图鉴'));
+  dialog.innerHTML = `<header><h2>${t('成就图鉴')}</h2><button aria-label="${t('关闭')}">×</button></header>
     <div class="album-status"><strong></strong><span></span></div>
-    <div class="album-options"><nav aria-label="筛选成就"></nav><button class="unequip">取消展示</button></div>
-    <section aria-label="成就列表" tabindex="0"></section>`;
+    <div class="album-options"><nav aria-label="${t('筛选成就')}"></nav><button class="unequip">${t('取消展示')}</button></div>
+    <section aria-label="${t('成就列表')}" tabindex="0"></section>`;
   const list = dialog.querySelector('section');
   const catalog = Object.keys(achievements).map((id) => {
     const unlocked = earned?.includes(id);
@@ -312,15 +354,15 @@ export function chooseAchievement({ earned, achievement, achievementProgress, st
   const total = catalog.length;
   dialog.querySelector('header button').onclick = () => dialog.close();
   dialog.querySelector('strong').textContent = earned
-    ? '已解锁 ' + earned.length + ' / ' + total
-    : '共 ' + total + ' 项';
+    ? `${t('已解锁')} ` + earned.length + ' / ' + total
+    : `${t('共')} ` + total + ` ${t('项')}`;
   dialog.querySelector('.album-status span').textContent = !earned
-    ? '旧存档未统计成就，重新读取后可查看。'
+    ? t('旧存档未统计成就，重新读取后可查看。')
     : catalog.some((item) => !item.caption)
-      ? '旧存档可显示部分进度，重新读取可补齐。'
+      ? t('旧存档可显示部分进度，重新读取可补齐。')
       : earned.length
-        ? '选一枚已解锁的成就，展示在全景和海报上。'
-        : '还没解锁成就，看看每枚奖章背后的故事。';
+        ? t('选一枚已解锁的成就，展示在全景和海报上。')
+        : t('还没解锁成就，看看每枚奖章背后的故事。');
   const hide = dialog.querySelector('.unequip');
   hide.hidden = !achievement;
   function equip(id) {
@@ -336,7 +378,13 @@ export function chooseAchievement({ earned, achievement, achievementProgress, st
       item.setAttribute('aria-pressed', String(active));
       item.onclick = () => equip(id);
     }
-    const label = !earned ? '未统计' : !unlocked ? '未解锁' : active ? '展示中' : '已解锁';
+    const label = !earned
+      ? t('未统计')
+      : !unlocked
+        ? t('未解锁')
+        : active
+          ? t('展示中')
+          : t('已解锁');
     item.innerHTML =
       '<div class="entry-title"><strong></strong><small></small></div><div class="condition"></div>';
     item.querySelector('strong').textContent = name;
@@ -368,14 +416,14 @@ export function chooseAchievement({ earned, achievement, achievementProgress, st
     };
     tabs.append(tab);
   }
-  filter('全部', catalog);
+  filter(t('全部'), catalog);
   if (earned) {
     filter(
-      '已解锁',
+      t('已解锁'),
       catalog.filter((item) => item.unlocked),
     );
     filter(
-      '未解锁',
+      t('未解锁'),
       catalog.filter((item) => !item.unlocked).sort((a, b) => (b.ratio ?? -1) - (a.ratio ?? -1)),
     );
   }
@@ -387,5 +435,5 @@ export function chooseAchievement({ earned, achievement, achievementProgress, st
 
 export function chooseBadge(badges, selected, select) {
   const options = badges.map(([, label, detail], id) => ({ id, label, detail }));
-  picker('年度徽章', '选择佩戴的徽章，不影响隐藏成就。', options, selected, select);
+  picker(t('年度徽章'), t('选择佩戴的徽章，不影响隐藏成就。'), options, selected, select);
 }

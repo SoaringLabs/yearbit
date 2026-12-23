@@ -42,11 +42,53 @@ export function saveRecap(report) {
   }
 }
 
+function validProfile(p) {
+  if (p === undefined) return true; // Existing version-one snapshots.
+  const count = (n) => Number.isSafeInteger(n) && n >= 0;
+  return (
+    p &&
+    Array.isArray(p.matches) &&
+    p.matches.length > 0 &&
+    p.matches.length <= 4 &&
+    p.matches.every((id) => count(id) && id < 12) &&
+    new Set(p.matches).size === p.matches.length &&
+    typeof p.light === 'boolean' &&
+    (!p.light || (p.matches.length === 1 && p.matches[0] === 3)) &&
+    [
+      'agentDays',
+      'night',
+      'weekends',
+      'multi',
+      'gap',
+      'back',
+      'pictures',
+      'longest',
+      'shared',
+      'depth',
+      'eligible',
+      'months',
+      'focus',
+    ].every((k) => count(p[k])) &&
+    (p.trend === null ||
+      (Array.isArray(p.trend) && p.trend.length === 2 && p.trend.every(count))) &&
+    Array.isArray(p.stops) &&
+    p.stops.length <= 4 &&
+    p.stops.every(
+      (row) =>
+        Array.isArray(row) &&
+        row.length === 4 &&
+        ['main', 'span', 'peak', 'return', 'other'].includes(row[0]) &&
+        row.slice(1).every(count),
+    )
+  );
+}
+
 function valid(data) {
   const strings = (row) => Array.isArray(row) && row.every((v) => typeof v === 'string');
   const { stats, sources, hours, dates, diary, projects, badges } = data;
   return (
     data.version === version &&
+    validProfile(stats?.profile) &&
     (data.achievements === undefined ||
       (strings(data.achievements) &&
         data.achievements.every((id) => Object.hasOwn(achievements, id)))) &&

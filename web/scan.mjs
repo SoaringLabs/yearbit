@@ -68,7 +68,7 @@ function claudeSession(file, start, end) {
         cached +
         (+u.cache_creation_input_tokens || 0);
       if (Number.isSafeInteger(tokens) && tokens > 0)
-        usage.push({ key: message.id || row.requestId || row.uuid || t, tokens, cached, side });
+        usage.push({ key: message.id || row.requestId || row.uuid || t, tokens, cached, side, t });
     }
     for (const block of blocks) {
       if (block.type === 'tool_use' && ['Bash', 'PowerShell'].includes(block.name))
@@ -136,6 +136,7 @@ export async function scan(
     tokens: 0,
     cached: 0,
     agentTokens: 0,
+    agentDays: new Set(),
     skipped: 0,
     invalid: 0,
   };
@@ -250,7 +251,10 @@ export async function scan(
     } else {
       data.tokens += entry.tokens;
       data.cached += entry.cached;
-      if (entry.agent) data.agentTokens += entry.tokens;
+      if (entry.agent) {
+        data.agentTokens += entry.tokens;
+        for (const date of entry.agentDays) data.agentDays.add(date);
+      }
     }
     return true;
   }
@@ -280,7 +284,10 @@ export async function scan(
   for (const u of usage.values()) {
     data.tokens += u.tokens;
     data.cached += u.cached;
-    if (u.side) data.agentTokens += u.tokens;
+    if (u.side) {
+      data.agentTokens += u.tokens;
+      data.agentDays.add(new Date(u.t).toDateString());
+    }
   }
   if (!data.messages.length)
     throw Error(queue.length && data.skipped === queue.length ? 'unreadable' : 'empty');
