@@ -1,0 +1,1045 @@
+#importer {
+  --aqua: #90f5d4;
+  --amber: #ffda7b;
+  --soft: #bbcce5;
+  --edge: #435d87;
+  --pixel: polygon(
+    0 8px,
+    4px 8px,
+    4px 4px,
+    8px 4px,
+    8px 0,
+    calc(100% - 8px) 0,
+    calc(100% - 8px) 4px,
+    calc(100% - 4px) 4px,
+    calc(100% - 4px) 8px,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 4px) calc(100% - 8px),
+    calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 8px) calc(100% - 4px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    8px calc(100% - 4px),
+    4px calc(100% - 4px),
+    4px calc(100% - 8px),
+    0 calc(100% - 8px)
+  );
+  margin: auto;
+  background: linear-gradient(140deg, #15264a, #0b1934 53%, #111c39);
+  border: 3px solid #7892bf;
+  box-shadow:
+    0 0 0 4px #090f25,
+    0 12px 0 #050d22,
+    0 30px 70px #020616aa,
+    inset 0 3px #425880;
+  color: #fff6df;
+  padding: 0;
+  width: min(680px, 94vw);
+  max-height: 93svh;
+  font:
+    18px/1.45 'Fusion Pixel',
+    monospace;
+  scrollbar-color: #566e98 #142443;
+  color-scheme: dark;
+  overscroll-behavior: contain;
+}
+#importer[open] {
+  animation: arrive 0.2s steps(5);
+}
+#importer::backdrop {
+  background: #020818af;
+  backdrop-filter: blur(3px);
+}
+#importer [hidden] {
+  display: none !important;
+}
+#importer header,
+#importer .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#importer header {
+  background: #0a1430;
+  color: var(--aqua);
+  letter-spacing: 2px;
+  padding: 5px 12px 5px 24px;
+  border-bottom: 2px solid var(--edge);
+  font-size: 16px;
+}
+#status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#status::before {
+  content: '';
+  width: 32px;
+  height: 32px;
+  background: url('/yearbit.svg') center / contain no-repeat;
+}
+.intro .logo img {
+  width: auto;
+  height: 3.88cqw;
+}
+#importer section {
+  padding: 21px 26px 24px;
+}
+#importer button {
+  color: var(--aqua);
+  font-weight: 400;
+  outline-offset: 3px;
+}
+#importer button:focus-visible {
+  outline: 2px solid #fff7bf;
+}
+#importer button:hover {
+  color: white;
+}
+#importer #dismiss {
+  width: 36px;
+  height: 34px;
+  font: 28px/1 monospace;
+  color: #ccd8ef;
+}
+#importer h2 {
+  font-size: 32px;
+  letter-spacing: 1px;
+  text-shadow: 0 3px #36254b;
+  outline: 0;
+}
+#importer .locator {
+  margin: 18px 0;
+}
+#importer strong {
+  font-weight: 400;
+  font-size: 20px;
+}
+#importer #manual,
+#pick-files {
+  font-size: 16px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#importer p,
+#importer small,
+#importer .fallback,
+#importer .local {
+  font-size: 16px;
+  color: var(--soft);
+}
+#importer small {
+  display: block;
+  margin-top: 6px;
+}
+#guide p,
+#paths p {
+  margin: 5px 0 8px;
+}
+#paths code,
+.command {
+  background: #060f24;
+  border: 2px solid #354f7b;
+}
+#paths code {
+  white-space: pre-wrap;
+  color: var(--aqua);
+  display: block;
+  font: 14px/1.5 monospace;
+  padding: 6px 14px;
+  user-select: text;
+}
+.command {
+  display: flex;
+}
+#command {
+  padding: 10px;
+  min-width: 0;
+  flex: 1;
+  font:
+    14px/1.5 ui-monospace,
+    monospace;
+  color: #d6f6ff;
+  background: none;
+  border: 0;
+}
+#importer #copy {
+  padding: 0 16px;
+  background: #285473;
+  color: #b7ffec;
+  font-size: 16px;
+}
+#importer #drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  width: 100%;
+  padding: 19px 8px 23px;
+  background: #15354a;
+  border: 2px dashed #67c3b1;
+  color: #a3ffdc;
+  transition: background 0.15s;
+  min-height: 112px;
+}
+#importer #drop.over,
+#importer #drop:hover {
+  background: #225165;
+  border-color: #ffd470;
+}
+#importer #drop strong {
+  font-size: 22px;
+}
+#folder {
+  width: 72px;
+  filter: drop-shadow(0 4px #051930);
+  animation: drift 2.4s steps(6) infinite;
+}
+@keyframes drift {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+#importer .locator {
+  position: relative;
+}
+#locator summary {
+  color: var(--paper, #fff6df);
+  cursor: pointer;
+  width: fit-content;
+  font-size: 18px;
+}
+#locator summary::marker {
+  color: var(--aqua);
+  font-size: 14px;
+}
+#locator #manual {
+  position: absolute;
+  top: 1px;
+  right: 0;
+}
+#party {
+  display: grid;
+  grid-template-columns: 1fr 24px 1fr;
+  align-items: center;
+  justify-items: center;
+  background:
+    linear-gradient(90deg, #060e2fbd, #10173b80, #060e2fbd),
+    url(/rooms.png) center 5% / 128% auto;
+  border: 2px solid var(--edge);
+  height: 92px;
+  margin-top: 14px;
+}
+#party .member {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--soft);
+  font-size: 20px;
+  text-shadow: 0 2px #060e26;
+}
+#party .member small {
+  margin: 0;
+  font-size: 15px;
+}
+#party .member.active {
+  color: #ffefc7;
+}
+#party .active small {
+  color: var(--aqua);
+}
+.traveler {
+  display: block;
+  width: 60px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px #0b1333);
+  animation: drift 1.5s steps(4) infinite;
+}
+.traveler.fox {
+  animation-delay: -0.55s;
+}
+.member:not(.active) .traveler {
+  animation: none;
+  filter: grayscale(1) brightness(0.68);
+  opacity: 0.72;
+}
+#party .bond {
+  width: 24px;
+  visibility: hidden;
+}
+#party.together .bond {
+  visibility: visible;
+  filter: drop-shadow(0 0 8px #ff6975b0);
+  animation: heartbeat 1.7s steps(3) infinite;
+}
+@keyframes heartbeat {
+  0%,
+  26% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.28);
+  }
+}
+#inventory > div {
+  display: grid;
+  grid-template-columns: 16px 1fr auto minmax(88px, auto) 34px;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 5px 3px 14px;
+  background: #0a1732aa;
+  border-bottom: 1px solid #314362;
+  font-size: 17px;
+}
+#inventory span:not(:first-of-type) {
+  text-align: right;
+  color: var(--soft);
+  font-size: 16px;
+}
+#importer #inventory button {
+  height: 34px;
+  font: 22px/1 monospace;
+  color: var(--soft);
+}
+#importer #inventory button:hover {
+  color: #ffbc92;
+  background: #33293f;
+}
+#party:not([hidden]) ~ #locator {
+  margin: 11px 0;
+}
+#party:not([hidden]) ~ #locator:not([open]) summary {
+  font-size: 16px;
+  color: var(--aqua);
+}
+#importer #party:not([hidden]) ~ #drop {
+  min-height: 80px;
+  padding: 10px;
+}
+#party:not([hidden]) ~ #drop #folder {
+  width: 48px;
+}
+#importer #party:not([hidden]) ~ #drop small {
+  margin-top: 2px;
+}
+#importer .fallback {
+  margin: 12px 0 0;
+  flex-wrap: wrap;
+}
+#importer #notice {
+  margin-top: 8px;
+  color: var(--amber);
+}
+#importer #notice.bad {
+  color: #ffb6a8;
+}
+#importer .bottom {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 2px solid #2b4165;
+}
+#importer .local {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#importer .ico {
+  width: 16px;
+  height: 16px;
+  color: var(--aqua);
+}
+#importer .primary {
+  background: var(--amber);
+  color: #251d32;
+  padding: 10px 20px 14px;
+  box-shadow:
+    inset 0 3px #fff3ab,
+    inset 0 -5px #bf6833;
+  clip-path: var(--pixel);
+  font-size: 20px;
+  flex-shrink: 0;
+}
+#importer .primary:focus-visible {
+  background: #fff6ba;
+}
+#importer .primary:disabled {
+  background: #475779;
+  color: #c5cfe0;
+  box-shadow: inset 0 -5px #273555;
+  cursor: default;
+  filter: none;
+}
+#reading {
+  text-align: center;
+}
+#reading h2 {
+  margin: 8px 0 20px;
+}
+.sky {
+  position: relative;
+  height: 120px;
+  overflow: hidden;
+  background:
+    linear-gradient(#10163522, #151d3500),
+    url(/rooms.png) 50% 5%/128% auto;
+  image-rendering: pixelated;
+  border: 2px solid #475782;
+  border-bottom: none;
+}
+.runner {
+  --inset: 40px;
+  position: absolute;
+  display: flex;
+  width: 68px;
+  left: clamp(var(--inset), var(--progress), 100% - var(--inset));
+  bottom: 8px;
+  transform: translateX(-50%);
+  transition: left 0.18s linear;
+}
+.runner.duo {
+  --inset: 72px;
+  width: 132px;
+  gap: 4px;
+}
+.runner .traveler {
+  width: 68px;
+  animation-duration: 1s;
+}
+.runner.duo .traveler {
+  width: 64px;
+}
+#meter {
+  height: 18px;
+  background: #071128;
+  border: 2px solid #475782;
+  padding: 2px;
+  margin-bottom: 10px;
+}
+#meter i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(to right, #83f3cd 0 13px, #122545 13px 16px);
+  width: var(--progress);
+  transition: width 0.18s;
+}
+#amount {
+  font-size: 16px;
+  color: var(--soft);
+}
+#importer #story {
+  font-size: 20px;
+  margin: 22px 0 10px;
+  color: #fff6d6;
+}
+#importer #issues {
+  color: var(--amber);
+}
+#cancel {
+  padding: 9px 0;
+}
+.example #stage:after {
+  content: '示例数据';
+  position: absolute;
+  top: 0.65cqw;
+  left: 0.65cqw;
+  font-size: 1.4cqw;
+  padding: 0.3cqw 0.7cqw;
+  background: #071429ed;
+  color: #ffdd87;
+  pointer-events: none;
+}
+#clues .evidence b {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  min-width: 0;
+}
+#clues .evidence span {
+  flex-shrink: 0;
+}
+.portrait {
+  display: none;
+}
+@media (max-width: 620px), (max-height: 650px) {
+  #importer section {
+    padding: 14px;
+  }
+  #importer header {
+    padding: 1px 10px 1px 14px;
+  }
+  #importer h2 {
+    font-size: 24px;
+  }
+  #importer #drop {
+    gap: 10px;
+    padding: 12px;
+    min-height: 90px;
+  }
+  #folder {
+    width: 44px;
+    flex-shrink: 0;
+  }
+  #importer #drop strong,
+  #importer strong,
+  #importer .primary {
+    font-size: 17px;
+  }
+  #importer .local,
+  #importer small,
+  #importer p,
+  #importer #manual,
+  #pick-files,
+  #summary {
+    font-size: 14px;
+  }
+  #importer .locator,
+  #importer .bottom {
+    margin: 10px 0 0;
+  }
+  #importer .locator {
+    margin-bottom: 12px;
+  }
+  #importer .primary {
+    padding: 10px 12px 13px;
+  }
+  #importer #copy {
+    padding: 0 8px;
+  }
+  #importer .bottom {
+    padding-top: 12px;
+  }
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  .portrait {
+    display: block;
+    color: #bacde1;
+    text-align: center;
+    margin-top: 18px;
+    font-size: 14px;
+  }
+  #game:has(.intro) #stage {
+    height: 100cqw;
+  }
+  #game:has(.intro) .art,
+  #game:has(.intro) .intro canvas,
+  #game:has(.intro) #fx {
+    width: 164%;
+    left: -32%;
+    height: 82cqw;
+  }
+  #game:has(.intro) .art img {
+    top: 0;
+  }
+  .intro .start {
+    top: 10cqw;
+  }
+  .intro .logo img {
+    height: 7cqw;
+  }
+  .intro .start p {
+    font-size: 3.6cqw;
+    margin: 4cqw 0;
+  }
+  .intro .go {
+    height: 9cqw;
+    font-size: 4cqw;
+    padding: 0 4cqw;
+  }
+  .intro .tiny {
+    top: 52.7cqw;
+    left: 33.2cqw;
+    font-size: 2cqw;
+  }
+  .intro .prop {
+    display: none;
+  }
+  #game:has(.intro) #bar {
+    height: 18cqw;
+    font-size: 3.6cqw;
+    padding: 0 4cqw;
+  }
+  .intro ~ #bar .dim,
+  .intro ~ #bar button[data-action='start'] {
+    display: none;
+  }
+}
+#importer #issues.bad {
+  color: #ffbba5;
+}
+#method {
+  margin-top: 15px;
+  text-align: left;
+  font-size: 16px;
+  color: #b4f4db;
+}
+#method summary {
+  cursor: pointer;
+  width: fit-content;
+  margin: auto;
+}
+#method p {
+  color: #b2c7e5;
+  margin-top: 8px;
+}
+#adjust {
+  min-height: 40px;
+}
+#reading .bottom {
+  flex-wrap: wrap;
+}
+#reading .bottom .local {
+  margin-right: auto;
+}
+#reading .bottom #adjust {
+  margin-right: 10px;
+}
+#reading #story {
+  min-height: 2.9em;
+  display: grid;
+  align-items: center;
+}
+#reading .sky:before {
+  content: '';
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0f244533, transparent);
+  pointer-events: none;
+}
+#importer .primary[disabled]:hover {
+  color: #c5cfe0;
+}
+#importer #scan:disabled {
+  pointer-events: none;
+}
+@media (max-width: 480px) {
+  #reading .bottom .local {
+    font-size: 13px;
+  }
+  #reading .bottom #adjust {
+    margin: 0;
+  }
+  #reading .bottom:has(#enter:not([hidden])) .local {
+    width: 100%;
+    justify-content: center;
+  }
+  #importer .fallback {
+    font-size: 14px;
+  }
+  #importer #story {
+    font-size: 17px;
+  }
+  #importer #drop strong {
+    font-size: 16px;
+  }
+  #importer section {
+    padding: 12px;
+  }
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  #game:has(#scene:not(.intro)) #stage {
+    height: 106cqw;
+  }
+  #scene:not(.intro) ~ #bar {
+    height: 18cqw;
+    flex-wrap: wrap;
+    padding: 1cqw 3cqw;
+    font-size: 3.5cqw;
+  }
+  #scene:not(.intro) ~ #bar .dim,
+  #scene:not(.intro) ~ #bar .go {
+    font-size: 3.45cqw;
+  }
+  #scene:not(.intro) ~ #bar .go {
+    height: 10cqw;
+    padding: 0 2cqw;
+  }
+  #scene:not(.intro) ~ #bar svg {
+    width: 3cqw;
+    height: 3cqw;
+  }
+  #scene:not(.intro) ~ #bar .track {
+    display: none;
+  }
+  #scene:not(.intro) ~ #bar button {
+    min-height: 7cqw;
+  }
+  #scene:not(.intro) .eyebrow {
+    font-size: 3cqw;
+    margin-bottom: 2cqw;
+  }
+  .timeTitle h2,
+  .vaultTitle h2,
+  .charge h2,
+  .mapNote h2 {
+    font-size: 4.7cqw;
+  }
+  .footprints .storyline,
+  .rhythm .storyline {
+    top: 49cqw;
+    font-size: 3.7cqw;
+    width: 94%;
+    left: 3%;
+  }
+  .rhythm .storyline p:first-child {
+    font-size: 4.2cqw;
+  }
+  .storyline .hint,
+  .storyline kbd,
+  .journal .legend,
+  .journal .details,
+  .journal .diary-tools {
+    font-size: 3cqw;
+  }
+  .storyline.journal .leaf,
+  .storyline.journal .overview {
+    width: 100%;
+    height: 25cqw;
+  }
+  .journal .dateline,
+  .journal .dateline em,
+  .journal .memory {
+    font-size: 3.45cqw;
+  }
+  .journal .diary-tools button {
+    min-height: 9cqw;
+  }
+  .journal .dateline > span {
+    max-width: 29cqw;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #calendar {
+    top: 24cqw;
+    transform: scale(1.1);
+    transform-origin: top center;
+  }
+  #calendar .month {
+    font-size: 2.45cqw;
+    top: -4cqw;
+  }
+  #hours {
+    top: 22cqw;
+    width: 92%;
+    left: 4%;
+    height: 18cqw;
+  }
+  #hours span {
+    font-size: 2.9cqw;
+  }
+  .map .mapNote,
+  .factory .charge,
+  .vault .award {
+    top: 50cqw;
+    padding: 3cqw;
+  }
+  .mapNote p,
+  .charge p,
+  .award p,
+  .award .hint,
+  .vaultTitle p {
+    font-size: 3.45cqw;
+    line-height: 1.5;
+  }
+  .mapTitle h2 {
+    font-size: 3cqw;
+  }
+  .house span,
+  .nameplate {
+    font-size: 3cqw;
+  }
+  .chests {
+    top: 28cqw;
+    width: 94cqw;
+    left: 3cqw;
+  }
+  .chest {
+    width: 23cqw;
+  }
+  .treasure {
+    width: 17cqw;
+  }
+  .award h2 {
+    font-size: 4.5cqw;
+  }
+  .meter {
+    width: 63cqw;
+  }
+  .meter i {
+    height: 2cqw;
+  }
+  .revealText {
+    top: 31cqw;
+    left: 5cqw;
+    width: 90cqw;
+  }
+  .revealText h2 {
+    font-size: 7cqw;
+  }
+  .evidence {
+    height: 9cqw;
+    font-size: 3.5cqw;
+  }
+  .end #result {
+    margin-top: 15cqw;
+  }
+  #scene.end ~ #bar {
+    height: 28cqw;
+    justify-content: center;
+  }
+  #scene.end ~ #bar .keys {
+    width: 100%;
+    justify-content: space-evenly;
+  }
+  .example #stage:after {
+    font-size: 2.5cqw;
+  }
+}
+#repair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 18px;
+}
+#repair #proceed {
+  font-size: 16px;
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  #game .intro ~ #bar button {
+    font-size: 4cqw;
+    min-height: 11cqw;
+  }
+  #game .intro ~ #bar button svg {
+    width: 4cqw;
+    height: 4cqw;
+  }
+  .intro .logo {
+    /* Leave space between the crescent and the Y in the portrait crop. */
+    padding-left: 6cqw;
+  }
+}
+/* Keep the exported poster landscape. In portrait the artwork sits above its full-width statistics. */
+@media (orientation: portrait) and (max-width: 760px) {
+  #game:has(#scene.end) #stage {
+    height: 172cqw;
+  }
+  #scene.end:not(:has(.partner:not([hidden])))::before {
+    content: '';
+    display: block;
+    height: 49cqw;
+    background:
+      linear-gradient(transparent 76%, #02212b),
+      url(/finale-art.png) -7cqw -100cqw/184cqw auto;
+    image-rendering: pixelated;
+  }
+  #scene.end #result {
+    width: 190cqw;
+    height: 95cqw;
+    max-width: none;
+    margin: 0 0 0 -90cqw;
+  }
+  #game:has(.end) .portrait {
+    display: none;
+  }
+}
+
+/* Reveal and card share the same illustrated companion and wearable badge. */
+.partner {
+  position: absolute;
+  top: 0;
+  width: 50cqw;
+  height: 50cqw;
+  pointer-events: none;
+  z-index: 1;
+}
+.partner canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.reveal .partner {
+  right: 0;
+}
+.reveal:has(.partner:not([hidden])) .art {
+  visibility: hidden;
+}
+.reveal .partner canvas {
+  mask-image: linear-gradient(90deg, transparent, black 31%);
+  filter: brightness(0.08) saturate(0);
+}
+.revealed .partner canvas {
+  filter: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reveal .partner canvas {
+    transition: filter 0.58s steps(8);
+  }
+}
+.revealText {
+  z-index: 2;
+}
+.partner-name {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  bottom: 2.1cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 2cqw;
+  clip-path: var(--cut);
+  color: var(--paper);
+  background: #07122aed;
+  box-shadow: inset 0 -0.25cqw #364571;
+}
+.partner-name span {
+  min-width: 12cqw;
+  padding: 0.72cqw 1.3cqw 1cqw;
+  text-align: center;
+}
+.reveal:not(.revealed) .partner-name {
+  visibility: hidden;
+}
+.reveal .partner-name span::before {
+  content: '随行搭档 · ';
+  color: var(--gold);
+}
+.end .partner {
+  left: 0;
+}
+.end .partner canvas {
+  display: none;
+}
+.end .partner-name {
+  left: 46%;
+}
+.partner-name button {
+  pointer-events: auto;
+  width: 4.4cqw;
+  height: 4.1cqw;
+  display: grid;
+  place-items: center;
+  background: var(--gold);
+  box-shadow:
+    inset 0 -0.32cqw #c37632,
+    inset 0 0.24cqw #fff4b2;
+  outline-offset: -0.45cqw;
+}
+.partner-name button:focus-visible {
+  outline-color: #6f3826;
+}
+.partner-name i {
+  width: 1.15cqw;
+  height: 1.7cqw;
+  background: #2a1829;
+  clip-path: polygon(
+    0 0,
+    33% 0,
+    33% 17%,
+    66% 17%,
+    66% 33%,
+    100% 33%,
+    100% 67%,
+    66% 67%,
+    66% 83%,
+    33% 83%,
+    33% 100%,
+    0 100%
+  );
+}
+.partner-name button:first-child i {
+  transform: rotate(180deg);
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  #game:has(#scene.reveal .partner:not([hidden])) #stage {
+    height: 145cqw;
+  }
+  #scene.reveal:has(.partner:not([hidden])) .revealText {
+    top: 65cqw;
+  }
+  #game:has(#scene.end .partner:not([hidden])) #stage {
+    height: 193cqw;
+  }
+  #scene.end:has(.partner:not([hidden])) {
+    background: #02212b;
+  }
+  /* Skip the illustrated half of the landscape card below the mobile portrait. */
+  #scene.end .partner:not([hidden]) + #result {
+    clip-path: inset(0 0 0 49.5%);
+  }
+  #scene .partner {
+    position: relative;
+    width: 100cqw;
+    height: 64cqw;
+  }
+  #scene.end .partner {
+    height: 70cqw;
+  }
+  #scene .partner canvas {
+    display: block;
+    margin: auto;
+    width: auto;
+    height: 100%;
+    mask-image: linear-gradient(90deg, transparent, black 13%, black 87%, transparent);
+  }
+  #scene .partner-name {
+    left: 50%;
+    bottom: 1.2cqw;
+    font-size: 4cqw;
+  }
+  .partner-name span {
+    min-width: 29cqw;
+    padding: 1.25cqw 2cqw;
+  }
+  .partner-name button {
+    width: 11cqw;
+    height: 10cqw;
+  }
+  .partner-name i {
+    width: 2.6cqw;
+    height: 3.9cqw;
+  }
+}
+
+@media (max-width: 520px) {
+  #party {
+    grid-template-columns: 1fr 16px 1fr;
+    height: 76px;
+    margin-top: 10px;
+  }
+  #party .member {
+    font-size: 15px;
+    gap: 6px;
+  }
+  #party .member small,
+  #inventory span:not(:first-of-type) {
+    font-size: 13px;
+  }
+  #party .traveler {
+    width: 38px;
+  }
+  #party .bond {
+    width: 16px;
+  }
+  #inventory > div {
+    grid-template-columns: 12px 1fr auto auto 30px;
+    gap: 6px;
+    padding: 2px 0 2px 5px;
+    font-size: 14px;
+  }
+  #inventory .ico {
+    width: 12px;
+    height: 12px;
+  }
+  #locator summary {
+    font-size: 16px;
+  }
+  #party:not([hidden]) ~ #drop #folder {
+    width: 36px;
+  }
+}

@@ -1,0 +1,46 @@
+# Local tooling and builds
+.DS_Store
+node_modules/
+dist/
+.wrangler/
+.work/
+*.log
+*.tgz
+coverage/
+
+# Credentials and private local records
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+.npmrc
+*.pem
+*.key
+.codex/
+.claude/
+*.jsonl
+*.jsonl.zst
+*.sqlite*
+*.db
+snapshot.json
+/dates.json
+
+# Earlier personal reports and prototype output
+/Codex-*.html
+/inline.html
+/story.src.html
+/finale*.html
+/build.py
+/qa.py
+/calendar-sound.wav
+/0[123]_*.png
+/service/README.md
+/service/server.mjs
+/design/companions/example-card.png
+
+# The web build only uses the decoder and its license from this prototype.
+/experiment/*
+!/experiment/web/
+/experiment/web/*
+!/experiment/web/zstd.js
+!/experiment/web/ZSTD-LICENSE

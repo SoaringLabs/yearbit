@@ -1,0 +1,33 @@
+{
+  "name": "codex-pixel-recap",
+  "version": "0.1.0-local.1",
+  "private": true,
+  "type": "module",
+  "description": "A local-only pixel art year in review for Codex sessions",
+  "bin": {
+    "codex-pixel-recap": "cli/main.mjs"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node cli/main.mjs",
+    "build": "node web/build.mjs",
+    "web": "npm run build && node web/server.mjs",
+    "verify:site": "node web/verify.mjs"
+  },
+  "files": [
+    "cli/*.mjs",
+    "service/index.html",
+    "service/style.css",
+    "service/app.js",
+    "service/diary.js",
+    "service/intro.js",
+    "service/pixels.js",
+    "service/fusion-pixel.woff2",
+    "service/Fusion-Pixel-LICENSE.txt",
+    "rooms.png",
+    "finale-art.png"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "yearbit",
+  "version": "0.1.0",
+  "description": "Find and reveal local Codex and Claude Code session folders for your Yearbit year in review.",
+  "keywords": [
+    "yearbit",
+    "codex",
+    "claude-code",
+    "cli",
+    "session-locator",
+    "year-in-review"
+  ],
+  "author": "Soaring Labs",
+  "license": "UNLICENSED",
+  "type": "module",
+  "bin": {
+    "yearbit": "main.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "main.mjs",
+    "find.mjs"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

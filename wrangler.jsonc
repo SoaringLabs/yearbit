@@ -1,0 +1,13 @@
+{
+  "name": "yearbit",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "yearbit.soaring-labs.com", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./dist/site",
+    "not_found_handling": "none"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Yearbit 2026 · 像素年度存档",
+  "short_name": "Yearbit",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#061224",
+  "background_color": "#061224",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

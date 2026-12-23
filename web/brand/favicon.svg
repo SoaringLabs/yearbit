@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <title>Yearbit</title>
+  <path fill="#121029" d="M3 4H9V3H8V2H10V0H13V2H15V5H14V7H16V13H14V15H2V13H0V7H1V5H3Z"/>
+  <path fill="#ffad4d" d="M1 8H15V12H13V14H3V12H1Z"/>
+  <path fill="#fff0b1" d="M2 6H3V5H13V6H14V12H13V13H3V12H2Z"/>
+  <path fill="#0c162a" d="M4 7H12V8H13V12H3V8H4Z"/>
+  <path fill="#84ffcb" d="M4 9H5V8H6V9H7V11H6V10H5V11H4ZM9 9H10V8H11V9H12V11H11V10H10V11H9Z"/>
+  <path fill="#121029" d="M9 4H14V5H13V6H10V5H9Z"/>
+  <path fill="#ffce4e" d="M11 1H12V2H13V3H14V4H12V5H11V4H9V3H10V2H11Z"/>
+  <path fill="#fff5c8" d="M11 2H12V4H11Z"/>
+</svg>
