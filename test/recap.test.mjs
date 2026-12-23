@@ -118,3 +118,14 @@ test('reading motifs follow progress without bursts, idle loops or a second voic
     assert.ok(phrases.at(-1)[1][1] > phrases[0][1][1]);
   }
 });
+
+test('saved reports carry earned keys, accept older snapshots, and reject unrecognized achievements', (t) => {
+  browser(t);
+  assert.ok(Array.isArray(report.achievements));
+  saveRecap({ ...report, achievements: ['week', 'owl'] });
+  assert.deepEqual(restoreRecap('navigate').achievements, ['week', 'owl']);
+  saveRecap({ ...report, achievements: undefined });
+  assert.equal(restoreRecap('navigate').stats.messages, 1);
+  saveRecap({ ...report, achievements: ['constructor'] });
+  assert.equal(restoreRecap('navigate'), null);
+});

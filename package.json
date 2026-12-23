@@ -23,6 +23,7 @@
     "service/style.css",
     "service/app.js",
     "service/diary.js",
+    "service/hours.js",
     "service/intro.js",
     "service/pixels.js",
     "service/fusion-pixel.woff2",

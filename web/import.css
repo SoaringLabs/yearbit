@@ -481,15 +481,6 @@
   color: #ffdd87;
   pointer-events: none;
 }
-#clues .evidence b {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  min-width: 0;
-}
-#clues .evidence span {
-  flex-shrink: 0;
-}
 .portrait {
   display: none;
 }
@@ -720,8 +711,7 @@
   .mapNote h2 {
     font-size: 4.7cqw;
   }
-  .footprints .storyline,
-  .rhythm .storyline {
+  .footprints .storyline {
     top: 49cqw;
     font-size: 3.7cqw;
     width: 94%;
@@ -765,14 +755,53 @@
     font-size: 2.45cqw;
     top: -4cqw;
   }
+  .rhythm .timeTitle {
+    top: 3.8cqw;
+  }
+  .rhythm .art {
+    height: 88cqw;
+  }
+  .rhythm .art img {
+    width: 176%;
+    left: -38%;
+    top: -176cqw;
+  }
   #hours {
-    top: 22cqw;
+    --axis: 5.8cqw;
+    --tip: 21cqw;
+    top: 26cqw;
     width: 92%;
     left: 4%;
-    height: 18cqw;
+    height: 26cqw;
   }
-  #hours span {
+  .hour-tip {
+    font-size: 3.3cqw;
+    line-height: 5.8cqw;
+  }
+  .hour-plot span {
     font-size: 2.9cqw;
+  }
+  .hour-plot button:not(:nth-child(3n + 1)):not(.current) span {
+    color: transparent;
+  }
+  .periods span {
+    font-size: 3.4cqw;
+    gap: 1cqw;
+  }
+  .footprints.rhythm .storyline {
+    top: 66cqw;
+  }
+  .rhythm .storyline .hint {
+    margin-top: 1.5cqw;
+  }
+  .rhythm .hour-peak {
+    font-size: 3.3cqw;
+  }
+  .rhythm .hint span:first-child {
+    display: none;
+  }
+  .rhythm .hint span:last-child {
+    display: inline;
   }
   .map .mapNote,
   .factory .charge,
@@ -814,18 +843,6 @@
   }
   .meter i {
     height: 2cqw;
-  }
-  .revealText {
-    top: 31cqw;
-    left: 5cqw;
-    width: 90cqw;
-  }
-  .revealText h2 {
-    font-size: 7cqw;
-  }
-  .evidence {
-    height: 9cqw;
-    font-size: 3.5cqw;
   }
   .end #result {
     margin-top: 15cqw;
@@ -892,7 +909,7 @@
   }
 }
 
-/* Reveal and card share the same illustrated companion and wearable badge. */
+/* Annual card companion controls and mobile portrait. */
 .partner {
   position: absolute;
   top: 0;
@@ -905,27 +922,6 @@
   width: 100%;
   height: 100%;
   display: block;
-}
-.reveal .partner {
-  right: 0;
-}
-.reveal:has(.partner:not([hidden])) .art {
-  visibility: hidden;
-}
-.reveal .partner canvas {
-  mask-image: linear-gradient(90deg, transparent, black 31%);
-  filter: brightness(0.08) saturate(0);
-}
-.revealed .partner canvas {
-  filter: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .reveal .partner canvas {
-    transition: filter 0.58s steps(8);
-  }
-}
-.revealText {
-  z-index: 2;
 }
 .partner-name {
   display: flex;
@@ -945,13 +941,6 @@
   min-width: 12cqw;
   padding: 0.72cqw 1.3cqw 1cqw;
   text-align: center;
-}
-.reveal:not(.revealed) .partner-name {
-  visibility: hidden;
-}
-.reveal .partner-name span::before {
-  content: '随行搭档 · ';
-  color: var(--gold);
 }
 .end .partner {
   left: 0;
@@ -1000,12 +989,6 @@
   transform: rotate(180deg);
 }
 @media (orientation: portrait) and (max-width: 760px) {
-  #game:has(#scene.reveal .partner:not([hidden])) #stage {
-    height: 145cqw;
-  }
-  #scene.reveal:has(.partner:not([hidden])) .revealText {
-    top: 65cqw;
-  }
   #game:has(#scene.end .partner:not([hidden])) #stage {
     height: 193cqw;
   }

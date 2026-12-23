@@ -1,5 +1,7 @@
 // Shared 12 × 12 icons. Draw the same paths in the UI and on the exported poster.
 const shapes = {
+  sunrise: 'M5 0h2v3H5zM1 2h2v2H1zM9 2h2v2H9zM3 6h1V5h4v1h1v2H3zM0 9h12v1H0zM3 11h6v1H3z',
+  sun: 'M5 0h2v2H5zM5 10h2v2H5zM0 5h2v2H0zM10 5h2v2h-2zM1 1h2v2H1zM9 1h2v2H9zM1 9h2v2H1zM9 9h2v2H9zM4 3h4v1h1v4H8v1H4V8H3V4h1z',
   moon: 'M5 0h3v1H6v2H5v4h2v1h3V7h2v2h-1v1h-1v1H8v1H4v-1H2v-1H1V8H0V4h1V2h2V1h2Z',
   flame: 'M5 0h2v1h1v2h1v3h1V4h1v2h1v4h-2v1H8v1H7V9H6V7H5v2H4v3H3v-1H1V9H0V5h1V4h1v2h1V4h1V3h1Z',
   star: 'M5 0h2v2h1v2h4v2h-1v1H9v2h1v3H8v-1H7v-1H5v1H4v1H2V9h1V7H1V6H0V4h4V2h1Z',

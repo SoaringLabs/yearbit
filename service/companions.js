@@ -28,7 +28,7 @@ export function loadCast() {
   return loading;
 }
 
-function drawPin(ctx, x, y, gem, color) {
+export function drawPin(ctx, x, y, gem, color) {
   ctx.save();
   ctx.translate(x, y);
   const octagon = (radius, cut, fill) => {

@@ -1,3 +1,4 @@
+import { achievements } from './achievements.mjs';
 import { REPORT_YEAR } from './files.mjs';
 
 const key = 'yearbit.recap';
@@ -20,6 +21,7 @@ export function saveRecap(report) {
       key,
       JSON.stringify({
         version,
+        achievements: report.achievements,
         cutoff,
         sources,
         hours,
@@ -44,6 +46,9 @@ function valid(data) {
   const { stats, sources, hours, dates, diary, projects, badges } = data;
   return (
     data.version === version &&
+    (data.achievements === undefined ||
+      (strings(data.achievements) &&
+        data.achievements.every((id) => Object.hasOwn(achievements, id)))) &&
     typeof data.cutoff === 'string' &&
     /^\d{4}-\d{2}-\d{2}$/.test(data.cutoff) &&
     Number(data.cutoff.slice(0, 4)) === REPORT_YEAR &&

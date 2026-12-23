@@ -789,43 +789,100 @@ h2 em {
 .rhythm .art:after {
   background: linear-gradient(#061536bb, #0a2851ad 50%, #041627f5);
 }
+.rhythm .timeTitle {
+  top: 1.8cqw;
+}
 #hours {
+  --axis: 3.45cqw;
+  --tip: 12.8cqw;
   position: absolute;
-  left: 10cqw;
-  top: 15.5cqw;
-  width: 80cqw;
-  height: 16.3cqw;
-  display: flex;
-  background: repeating-linear-gradient(0deg, #d3e9ff18 0 0.12cqw, transparent 0.12cqw 25%);
+  left: 6%;
+  width: 88%;
+  top: 16cqw;
+  height: 16cqw;
 }
-#hours button {
-  flex: 1;
+.hour-plot {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  height: 100%;
+  background: repeating-linear-gradient(0deg, #d3e9ff20 0 0.12cqw, transparent 0.12cqw 25%);
+}
+.hour-plot button {
   position: relative;
-  border-bottom: 0.15cqw solid #7391a3;
+  color: #d7e6fa;
+  outline-offset: 0;
 }
-#hours i {
+.hour-plot button::before {
+  content: '';
   position: absolute;
-  background: repeating-linear-gradient(0deg, var(--fill, #71e9c0) 0 0.82cqw, #092042 0.82cqw 1.06cqw);
-  box-shadow: inset 0 0.25cqw #defff2;
-  width: 73%;
-  left: 13.5%;
+  inset: 0 0 calc(-1 * var(--axis));
+  border-right: 1px solid #bddfff0d;
+}
+.hour-plot button:nth-child(6n + 1):not(:first-child)::before {
+  border-left: 1px dashed #bbdaff80;
+}
+.hour-plot i {
+  position: absolute;
+  background: repeating-linear-gradient(
+    0deg,
+    var(--fill, #71e9c0) 0 0.82cqw,
+    #092042 0.82cqw 1.06cqw
+  );
+  box-shadow: inset 0 0.24cqw #defff2;
+  width: 68%;
+  left: 16%;
+  height: var(--height);
   bottom: 0;
   transform-origin: bottom;
-  animation: grow 0.56s steps(14) both;
+  animation: grow 0.56s steps(14) var(--delay) both;
 }
-#hours .night {
-  --fill: #9f9aef;
+.hour-plot button:nth-child(-n + 6),
+.hour-plot button:nth-child(n + 19) {
+  --fill: #a69eed;
 }
-#hours .current,
-#hours button:hover {
+.hour-plot .current::before {
+  background: linear-gradient(#ffd66312, #ffd66345);
+  box-shadow:
+    inset 1px 0 #ffda7b90,
+    inset -1px 0 #ffda7b90;
+}
+.hour-plot .current i {
   --fill: #ffd061;
-}
-#hours .current i {
   box-shadow:
     0 0 1.2cqw #ffba455e,
     inset 0 0.3cqw #fff4bf;
 }
-#hours .current i:before,
+.hour-plot span {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  line-height: var(--axis);
+  border-top: 1px solid #829ab6;
+  background: #08183190;
+  font-size: 1.8cqw;
+}
+.hour-plot .current span {
+  background: #ffdc7d;
+  color: #26192a;
+  border-color: #fff7c9;
+}
+.hour-tip {
+  position: absolute;
+  bottom: calc(100% + 1.1cqw);
+  left: clamp(0%, calc(var(--anchor) - var(--tip) / 2), calc(100% - var(--tip)));
+  width: var(--tip);
+  background: #ffd875;
+  color: #271a2d;
+  text-align: center;
+  font-size: 2cqw;
+  line-height: 3.5cqw;
+  box-shadow:
+    0 0.26cqw #ab5f32,
+    inset 0 0.17cqw #fff4b7;
+  pointer-events: none;
+}
+#hours::after,
 .house.selected:before {
   content: '';
   position: absolute;
@@ -854,19 +911,47 @@ h2 em {
   );
   animation: float 1.3s steps(5) infinite;
 }
-#hours .current i:before {
-  top: -1.8cqw;
+#hours::after {
+  left: var(--anchor);
+  bottom: 100%;
+  animation: none;
+  pointer-events: none;
 }
-#hours span {
-  position: absolute;
-  top: 104%;
-  left: 0;
-  width: 100%;
-  font-size: 1.65cqw;
-  color: #c8d6ef;
+.periods {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding-top: calc(var(--axis) + 0.7cqw);
 }
-#hours .current span {
-  color: #ffda78;
+.periods span {
+  display: flex;
+  align-items: center;
+  gap: 0.6cqw;
+  padding: 0 0.6cqw;
+  font-size: 1.9cqw;
+  color: #92ffdc;
+}
+.periods span:first-child,
+.periods span:last-child {
+  color: #c5bcff;
+}
+.periods span::before,
+.periods span::after {
+  content: '';
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+  flex: 1;
+}
+.rhythm .hint span:last-child {
+  display: none;
+}
+@media (hover: none) {
+  .rhythm .hint span:first-child {
+    display: none;
+  }
+  .rhythm .hint span:last-child {
+    display: inline;
+  }
 }
 @keyframes grow {
   from {
@@ -874,10 +959,13 @@ h2 em {
   }
 }
 .rhythm .storyline {
-  top: 37cqw;
+  top: 39.65cqw;
+}
+.rhythm .storyline .hint {
+  margin-top: 0.5cqw;
 }
 .rhythm .storyline p:first-child {
-  font-size: 2.65cqw;
+  font-size: 2.55cqw;
 }
 /* Project town */
 .map .art img {
@@ -1196,7 +1284,7 @@ h2 em {
   .hint,
   .eyebrow,
   .month,
-  #hours span {
+  .hour-plot span {
     font-size: 1.9cqw;
   }
   .evidence,

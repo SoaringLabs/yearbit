@@ -14,6 +14,7 @@ const files = new Map(
     'pixels.js',
     'intro.js',
     'diary.js',
+    'hours.js',
     'style.css',
     'fusion-pixel.woff2',
     'Fusion-Pixel-LICENSE.txt',

@@ -218,6 +218,7 @@ test('mixed sources omit Claude tool results, sidechain prompts and repeated usa
   assert.equal(result.stats.commands, 1);
   assert.equal(result.stats.rawTokens, 21);
   assert.equal(result.stats.rawCached, 9);
+  assert.deepEqual(result.achievements, ['duo', 'quick']);
   assert.equal(result.diary.filter(Boolean)[0].images, 1);
   assert.deepEqual(result.sources, ['Claude Code', 'Codex']);
   assert.doesNotMatch(JSON.stringify(result), /claude prompt|private|secret-message/);

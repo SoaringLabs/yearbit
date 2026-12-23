@@ -1,3 +1,4 @@
+import { earned } from './achievements.mjs';
 import { createDecoder } from '../experiment/web/zstd.js';
 import { codexSession, isGitStatus, userEvent, project } from '../cli/events.mjs';
 import { report } from '../cli/report.mjs';
@@ -284,6 +285,7 @@ export async function scan(
   if (!data.messages.length)
     throw Error(queue.length && data.skipped === queue.length ? 'unreadable' : 'empty');
   const recap = report(data, end);
+  recap.achievements = earned(data, recap);
   recap.sources = [...sources].sort();
   Object.assign(recap.coverage, { duplicates, read: done - data.skipped, bytes });
   return recap;

@@ -118,6 +118,7 @@ test(
     assert.equal(r.stats.messages, 1);
     assert.equal(r.stats.topProject, 'Pixel');
     assert.doesNotMatch(JSON.stringify(r), /private prompt|secret-folder/);
+    assert.equal((await fetch(base + '/hours.js')).status, 200);
     for (const path of ['/snapshot.json', '/cli/main.mjs', '/service/snapshot.json', '/sessions'])
       assert.equal((await fetch(base + path)).status, 404);
     assert.equal(

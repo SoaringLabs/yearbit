@@ -1,7 +1,8 @@
 import { ambient, icon, gems, drawIcon, chest, chapter } from './pixels.js';
 import { mountIntro, speaker } from './intro.js';
 import { openDiary } from './diary.js';
-let closeIntro, diaryKey;
+import { openHours, periodOf } from './hours.js';
+let closeIntro, timeKey;
 const webMode = document.body.hasAttribute('data-import');
 const importer = webMode ? await import('./web/import.mjs') : null;
 
@@ -145,12 +146,27 @@ function nav(label = '继续', skip = true) {
       ? vol + action('start', '<kbd>ENTER</kbd> 开始')
       : (skip ? action('skip', icon('skip') + (page === 2 ? '点亮全镇' : '充满核心'), 'dim') : '') +
         action('step', '<i aria-hidden="true"></i>' + label, 'go');
+  if (webMode && page === 5) {
+    bar.innerHTML = revealed
+      ? '<div class="keys">' +
+        action('reset', icon('redo') + '重玩') +
+        action('world', icon('map') + '切换世界') +
+        action('partner', icon('star') + '更换搭档') +
+        action('badge', icon('gem') + '徽章') +
+        action('achievement', icon('crown') + '成就') +
+        '</div><div class="keys">' +
+        action('details', '数据详情', 'dim') +
+        action('poster', icon('save') + '保存年度海报', 'go') +
+        '</div>'
+      : '<div class="keys">' + back + vol + '</div>' + action('step', '直接揭晓', 'dim');
+    return;
+  }
   if (page === 6) {
     bar.innerHTML =
       '<div class="keys">' +
-      action('reset', icon('redo') + '重玩') +
-      (webMode ? action('clear', '清除并换存档') : '') +
-      action('badge', icon('gem') + '切换徽章') +
+      (webMode
+        ? action('back', icon('back') + '返回全景') + action('clear', '清除并换存档')
+        : action('reset', icon('redo') + '重玩') + action('badge', icon('gem') + '切换徽章')) +
       '</div><div class="keys">' +
       action(
         'privacy',
@@ -192,9 +208,12 @@ function nav(label = '继续', skip = true) {
         '</div>';
   bar.innerHTML = left + '<div class="keys">' + controls + '</div>';
 }
-function go(n) {
-  diaryKey = undefined;
-  if (page === 1) stopNotes();
+let worldView;
+function go(n, immediate = false) {
+  worldView?.dispose();
+  worldView = undefined;
+  timeKey = undefined;
+  if (page === 1 || page === 5) stopNotes();
   closeIntro?.();
   closeIntro = undefined;
   timers.forEach(clearTimeout);
@@ -207,7 +226,7 @@ function go(n) {
   void scene.offsetWidth;
   scene.style.animation = '';
   scene.focus({ preventScroll: true });
-  [intro, time, map, workshop, vault, reveal, finish][n]();
+  [intro, time, map, workshop, vault, reveal, finish][n](immediate);
 }
 let hours,
   dates,
@@ -224,12 +243,15 @@ let hours,
   tokenUnit,
   cachedNumber,
   cachedUnit,
-  phase,
   calendarOffset,
   source,
   brand,
   example,
-  partner = -1;
+  partner = -1,
+  world = 0,
+  maxWorld = 0,
+  earned,
+  achievement = null;
 const tokenLabel = (raw, rounded) =>
   raw >= 1e11
     ? [Math.round(raw / 1e11), '千亿']
@@ -245,7 +267,15 @@ const tokenLabel = (raw, rounded) =>
 function useReport(data) {
   ({ hours, dates, diary, stats, projects, badges, title, cutoff, coverage } = data || {});
   example = !!data?.example;
-  partner = webMode ? importer.cast.findIndex((item) => item.title === title) : -1;
+  earned = data?.achievements;
+  achievement = earned?.[0] ?? null;
+  if (webMode) world = maxWorld = importer.worldIndex(stats?.rawTokens);
+  partner = webMode
+    ? Math.max(
+        0,
+        importer.cast.findIndex((item) => item.title === title),
+      )
+    : -1;
   source = !webMode ? 'Codex' : data?.sources?.length === 1 ? data.sources[0] : 'AI';
   brand = webMode ? 'Yearbit' : 'MY CODEX';
   year = webMode ? importer.REPORT_YEAR : Number(cutoff.slice(0, 4));
@@ -259,14 +289,6 @@ function useReport(data) {
   if (!stats) return;
   [tokenNumber, tokenUnit] = tokenLabel(stats.rawTokens, stats.tokens);
   [cachedNumber, cachedUnit] = tokenLabel(stats.rawCached, stats.cached);
-  phase =
-    stats.peakHour < 6
-      ? '凌晨'
-      : stats.peakHour < 12
-        ? '上午'
-        : stats.peakHour < 18
-          ? '下午'
-          : '晚上';
 }
 function importData() {
   importer.showImport({
@@ -440,12 +462,12 @@ function lightDays(to) {
       [0.244, 1568, 0.061, 0.31],
       [0.244, 784, 0.063, 0.37],
     ]);
-    diaryKey = openDiary($('#calendar'), $('.storyline'), diary, stats, playNotes, year);
+    timeKey = openDiary($('#calendar'), $('.storyline'), diary, stats, playNotes, year);
     nav('看看一天的节奏', false);
   }
 }
 function clockView() {
-  diaryKey = undefined;
+  timeKey = undefined;
   stopNotes();
   rhythm = true;
   scene.classList.add('rhythm');
@@ -456,47 +478,15 @@ function clockView() {
     '<h2>跨过 <em>' +
     fmt(stats.midnights) +
     ' 次</em> 午夜，最忙的是' +
-    phase +
-    '</h2></div><div id="hours">' +
-    hours
-      .map(
-        (v, i) =>
-          '<button data-action="hour' +
-          i +
-          '" class="' +
-          (i < 6 || i >= 22 ? 'night' : '') +
-          '" aria-label="' +
-          i +
-          ' 点，' +
-          v +
-          ' 条消息"><i style="height:' +
-          Math.max(0.6, (100 * v) / Math.max(...hours)) +
-          '%;animation-delay:' +
-          i * 0.016 +
-          's"></i><span>' +
-          String(i).padStart(2, '0') +
-          '</span></button>',
-      )
-      .join('') +
-    '</div><div class="center storyline" aria-live="polite"></div>';
-  showHour(stats.peakHour);
+    periodOf(stats.peakHour) +
+    '</h2></div>' +
+    '<div id="hours"><div class="hour-plot" role="group" aria-label="每小时发送的消息，左右键切换"></div>' +
+    '<div class="hour-tip" aria-hidden="true"></div><div class="periods" aria-hidden="true"></div></div>' +
+    '<div class="center storyline"><p aria-live="polite" aria-atomic="true">' +
+    '<b class="hour-range"></b>　发出了 <b class="hour-count"></b> 条消息<span class="hour-peak"> · 全天最高</span></p>' +
+    '<p class="hint"><span>悬停查看　·　点击固定　·　← → 切换</span><span>轻点柱子查看对应时段</span></p></div>';
+  timeKey = openHours($('#hours'), $('.storyline'), hours, stats.peakHour, () => sound([440, 587]));
   nav('出发去小镇', false);
-}
-function showHour(i) {
-  scene.querySelectorAll('#hours button').forEach((b, k) => {
-    b.classList.toggle('current', i === k);
-    b.setAttribute('aria-pressed', String(k === i));
-  });
-  $('.storyline').innerHTML =
-    '<p><b>' +
-    String(i).padStart(2, '0') +
-    ':00 – ' +
-    String(i).padStart(2, '0') +
-    ':59</b>　发出了 <b>' +
-    hours[i] +
-    '</b> 条消息' +
-    (i === stats.peakHour ? '，一天中的最高峰。' : '。') +
-    '</p><p class="hint">选择时段查看消息数　 ·　可用 ← → 切换</p>';
 }
 function map() {
   project = 0;
@@ -570,7 +560,11 @@ function charge(n) {
     [
       stats.rawTokens === 0
         ? '这份存档没有用量记录'
-        : '共使用约 <em>' + fmt(tokenNumber) + ' ' + tokenUnit + '</em> Token',
+        : '共使用约 <em>' +
+          (webMode
+            ? escapeText(importer.tokenAmount(stats.rawTokens))
+            : fmt(tokenNumber) + ' ' + tokenUnit) +
+          '</em> Token',
       stats.rawTokens === 0
         ? '本次只根据可读取的消息生成报告。'
         : '其中约 ' +
@@ -603,12 +597,14 @@ function charge(n) {
   nav(['点亮核心', '启动命令台', '唤醒子代理', '寻找年度成就'][n], n < 3);
 }
 function vault() {
-  if (partner >= 0) importer.loadCast();
+  if (webMode) importer.scenery(world);
   scene.innerHTML =
     art('rooms', 2) +
     '<div class="center vaultTitle">' +
     chapter(4, '特别的瞬间') +
-    '<h2>带走一枚年度徽章</h2><p>打开宝箱，选一个故事留在角色卡上。</p></div><div class="chests"></div><div class="center award" aria-live="polite"></div>';
+    '<h2>带走一枚年度徽章</h2><p>打开宝箱，选一个故事留在' +
+    (webMode ? '海报' : '角色卡') +
+    '上。</p></div><div class="chests"></div><div class="center award" aria-live="polite"></div>';
   showChest();
 }
 function showChest() {
@@ -642,7 +638,7 @@ function showChest() {
         '</em></h2><p>' +
         escapeText(badges[choice][2]) +
         '</p>';
-  nav(choice < 0 ? '打开月光宝箱' : '揭晓角色', false);
+  nav(choice < 0 ? '打开月光宝箱' : webMode ? '点亮世界' : '揭晓角色', false);
 }
 function selectBadge(n) {
   choice = n;
@@ -651,25 +647,59 @@ function selectBadge(n) {
   sound([523, 659, 784]);
   spark(122 + 132 * n, 171, 38, badges[n][3]);
 }
-async function showPartner(interactive) {
+async function showPartner() {
   const container = scene.querySelector('.partner');
   if (!container) return;
-  const image = await importer.loadCast();
-  if (!image || !container.isConnected) return;
-  const canvas = importer.portrait(image, partner, choice, badges[choice][3]);
-  importer.mountPartner(container, canvas, partner, interactive);
+  const role = partner,
+    location = world,
+    badge = choice;
+  const canvas = await importer.worldPortrait(location, role, choice, badges[choice][3]);
+  if (
+    !canvas ||
+    !container.isConnected ||
+    role !== partner ||
+    location !== world ||
+    badge !== choice
+  )
+    return;
+  importer.mountPartner(container, canvas, partner, true);
 }
-function reveal() {
+function refreshWorld(immediate = true) {
+  worldView?.dispose();
+  revealed = false;
+  worldView = importer.showWorld(scene, {
+    year,
+    example,
+    world,
+    partner,
+    title,
+    badge: badges[choice],
+    choice,
+    earned,
+    achievement,
+    stats,
+  });
+  nav();
+  if (immediate || !motion) finishReveal(immediate);
+  else {
+    playNotes([
+      [0, 196, 0.04, 0.7],
+      [0.38, 294, 0.04, 0.7],
+      [0.76, 392, 0.04, 0.9],
+    ]);
+    later(() => finishReveal(), 2600);
+  }
+}
+function reveal(immediate) {
   if (choice < 0) choice = 0;
   revealed = false;
+  if (webMode) return refreshWorld(immediate);
   scene.innerHTML =
     art('final', 0) +
-    (partner >= 0 ? '<div class="partner" hidden></div>' : '') +
     '<div class="revealText">' +
     chapter(5, '年度角色', year) +
     '<h2>正在读取你的存档…</h2><div id="clues"></div></div>';
   $('.art img').style.filter = 'brightness(.1) saturate(0)';
-  showPartner(false);
   nav('直接揭晓', false);
   const clues = [
     ['clock', '时间足迹', '连续活跃 ' + stats.streak + ' 天'],
@@ -711,7 +741,31 @@ function reveal() {
   );
   later(finishReveal, 3650);
 }
-function finishReveal() {
+async function finishReveal(immediate = false) {
+  if (revealed) return;
+  if (webMode) {
+    const view = worldView;
+    await view.ready;
+    if (view !== worldView || revealed || !view.reveal(motion && !immediate)) return;
+    revealed = true;
+    stopNotes();
+    nav();
+    if (immediate) {
+      scene.classList.add('instant');
+      return;
+    }
+    spark(175, 64, 32);
+    spark(465, 64, 32);
+    playNotes([
+      [0, 262, 0.05, 1],
+      [0.12, 392, 0.05, 0.8],
+      [0.24, 523, 0.05, 0.8],
+      [0.36, 659, 0.04, 0.9],
+      [0.52, 784, 0.05, 1.1],
+      [0.76, 1046, 0.035, 0.9],
+    ]);
+    return;
+  }
   revealed = true;
   scene.classList.add('revealed');
   $('.art img').style.filter = 'none';
@@ -729,14 +783,16 @@ function finish() {
     (partner >= 0 ? '<div class="partner" hidden></div>' : '') +
     '<canvas id="result" width="1920" height="960" role="img" aria-label="年度角色卡"></canvas>';
   nav();
-  portraitReady = showPartner(true);
+  portraitReady = showPartner();
   drawCard();
 }
 async function drawCard(save = false) {
   const preview = $('#result');
   if (!preview) return;
   const image = $('#final');
-  await Promise.all([cardFont, image.decode(), portraitReady]);
+  const ready = portraitReady;
+  await Promise.all([cardFont, image.decode(), ready]);
+  if (ready !== portraitReady) return;
   if (!preview.isConnected) return;
   const canvas = save ? document.createElement('canvas') : preview;
   canvas.width = 1920;
@@ -756,7 +812,7 @@ async function drawCard(save = false) {
     c.fillStyle = col;
     c.fillText(str, x, y, max);
   };
-  function number(str, x, y) {
+  function number(str, x, y, maxWidth = 160) {
     const font = [
       '6999996',
       '4c4444e',
@@ -772,10 +828,11 @@ async function drawCard(save = false) {
     c.save();
     c.translate(x, 0);
     x = 0;
-    c.scale(Math.min(1, 160 / (str.length * 30)), 1);
+    const width = str.length * 30 - (str.match(/[.,]/g)?.length || 0) * 12;
+    c.scale(Math.min(1, maxWidth / width), 1);
     for (const digit of str) {
-      let lines = font[digit] || '0000032',
-        w = digit === ',' ? 2 : 4;
+      const lines = font[digit] || (digit === '.' ? '0000033' : '0000032'),
+        w = digit === ',' || digit === '.' ? 2 : 4;
       [...lines].forEach((l, row) => {
         for (let p = 0; p < w; p++)
           if (parseInt(l, 16) & (1 << (w - 1 - p))) rect(x + 6 * p, y + 6 * row, 6, 6, gold);
@@ -783,6 +840,7 @@ async function drawCard(save = false) {
       x += 6 * (w + 1);
     }
     c.restore();
+    return Math.min(width, maxWidth);
   }
   rect(0, 0, 1024, 576, '#02212b');
   c.imageSmoothingEnabled = false;
@@ -811,17 +869,24 @@ async function drawCard(save = false) {
   const x = 510;
   text(
     (example ? '示例  /  ' : '') +
-      (webMode ? brand.toUpperCase() + '  /  ' + source.toUpperCase() : brand) +
+      (webMode ? brand.toUpperCase() + (example ? '' : '  /  ' + source.toUpperCase()) : brand) +
       '  /  ' +
       year,
     x,
     50,
     21,
     mint,
-    310,
+    285,
   );
-  drawIcon(c, 'crown', 836, 32, 1.5, gold);
-  text('年度通关结算', 864, 50, 20, gold);
+  drawIcon(c, 'crown', 820, 32, 1.5, gold);
+  text(
+    webMode ? 'LV.' + (world + 1) + ' ' + importer.worlds[world].name : '年度通关结算',
+    848,
+    50,
+    21,
+    gold,
+    158,
+  );
   text(title, x, 121, 54, '#1d5153');
   text(title, x, 117, 54, cream);
   text(
@@ -837,12 +902,19 @@ async function drawCard(save = false) {
   }
   number(String(stats.days), x, 215);
   number(fmt(stats.messages), 655, 215);
-  if (stats.rawTokens === 0) text('—', 844, 251, 42, gold);
+  if (webMode) {
+    const amount = importer.tokenAmount(stats.rawTokens);
+    const digits = amount.match(/^([0-9.,]+)([万亿]?)$/);
+    if (digits) {
+      const width = number(digits[1], 831, 215, digits[2] ? 132 : 158);
+      text(digits[2], 832 + width, 256, 24, gold);
+    } else text(amount, 831, 255, 40, gold, 158);
+  } else if (stats.rawTokens === 0) text('—', 844, 251, 42, gold);
   else number(String(tokenNumber), 844, 215);
-  text(tokenUnit, 844 + String(tokenNumber).length * 30, 256, 24, gold);
+  if (!webMode) text(tokenUnit, 844 + String(tokenNumber).length * 30, 256, 24, gold);
   text('活跃天数', x, 294, 21, dim);
   text('发送消息', 655, 294, 21, dim);
-  text('Token 用量（约）', 844, 294, 20, dim, 155);
+  text('Token 用量（约）', webMode ? 831 : 844, 294, 20, dim, 155);
   function line(key, label, detail, y, color = mint) {
     drawIcon(c, key, x, y - 16, 1.5, color);
     text(label, x + 30, y, 21, color);
@@ -852,9 +924,9 @@ async function drawCard(save = false) {
     'map',
     '主力项目',
     (privateMode ? '项目 A' : stats.topProject) + ' 占全部消息的 ' + stats.share + '%',
-    361,
+    357,
   );
-  line('bolt', '单日高峰', stats.peakDate + '发出 ' + stats.peak + ' 条消息', 402);
+  line('bolt', '单日高峰', stats.peakDate + '发出 ' + stats.peak + ' 条消息', 393);
   text(
     '其中 ' +
       stats.peakCount +
@@ -865,11 +937,12 @@ async function drawCard(save = false) {
           : '项目 B'
         : stats.peakProject),
     x + 140,
-    431,
+    421,
     19,
     dim,
   );
-  line(gems[choice], '年度徽章', badges[choice][1], 475, badges[choice][3]);
+  line(gems[choice], '年度徽章', badges[choice][1], achievement ? 456 : 475, badges[choice][3]);
+  if (achievement) line('crown', '隐藏成就', importer.achievements[achievement][0], 490, gold);
   canvas.setAttribute(
     'aria-label',
     title +
@@ -877,12 +950,12 @@ async function drawCard(save = false) {
       fmt(stats.days) +
       ' 个活跃日，' +
       fmt(stats.messages) +
-      ' 条消息，约 ' +
-      fmt(tokenNumber) +
-      ' ' +
-      tokenUnit +
+      ' 条消息，' +
+      (webMode ? importer.tokenAmount(stats.rawTokens) : fmt(tokenNumber) + ' ' + tokenUnit) +
       ' Token。年度徽章 ' +
       badges[choice][1] +
+      (webMode ? '，世界 ' + importer.worlds[world].name : '') +
+      (achievement ? '，隐藏成就 ' + importer.achievements[achievement][0] : '') +
       (portrait ? '，随行搭档 ' + importer.cast[partner].name : ''),
   );
   if (save) {
@@ -918,7 +991,11 @@ function next() {
   else if (page === 2) project < projects.length - 1 ? visit(project + 1) : go(3);
   else if (page === 3) power < 3 ? charge(power + 1) : go(4);
   else if (page === 4) choice < 0 ? selectBadge(0) : go(5);
-  else if (page === 5) revealed ? go(6) : finishReveal();
+  else if (page === 5) {
+    if (!revealed) finishReveal();
+    else if (webMode) worldView.preview();
+    else go(6);
+  }
 }
 function dispatch(id) {
   if (id === 'audio') {
@@ -944,10 +1021,41 @@ function dispatch(id) {
       ]);
     return;
   }
+  if (webMode && page === 5) {
+    const update = (notes) => {
+      sound(notes);
+      refreshWorld();
+    };
+    if (id === 'poster') return worldView.preview();
+    if (id === 'retry-world') return refreshWorld();
+    if (id === 'details') return go(6);
+    if (id === 'badge')
+      return importer.chooseBadge(badges, choice, (index) => {
+        choice = index;
+        opened.add(index);
+        update([523, 659, 784]);
+      });
+    if (id === 'world')
+      return importer.chooseWorld(maxWorld, world, (index) => {
+        if (index === world) return;
+        world = index;
+        update([392, 523, 784]);
+      });
+    if (id === 'achievement')
+      return importer.chooseAchievement(earned, achievement, (key) => {
+        achievement = key;
+        update([523, 659, 784]);
+      });
+    if (id === 'partner')
+      return importer.choosePartner(partner, (index) => {
+        partner = index;
+        update([392, [523, 659, 784, 988][partner]]);
+      });
+  }
   if (id === 'previous-partner' || id === 'next-partner') {
     partner = importer.nextPartner(partner, id === 'previous-partner' ? -1 : 1);
     sound([392, [523, 659, 784, 988][partner]]);
-    portraitReady = showPartner(true);
+    portraitReady = showPartner();
     drawCard();
     spark(144, 255, 16, badges[choice][3]);
     return;
@@ -963,6 +1071,7 @@ function dispatch(id) {
     go(0);
     importData();
   } else if (id === 'back') {
+    if (webMode && page === 6) return go(5, true);
     if (page === 1 && rhythm) {
       go(1);
       lightDays(dates.length);
@@ -971,8 +1080,7 @@ function dispatch(id) {
     if (page === 1) lightDays(dates.length);
     if (page === 2) visit(projects.length - 1);
     if (page === 3) charge(3);
-  } else if (id.startsWith('hour')) showHour(+id.slice(4));
-  else if (id.startsWith('house')) visit(+id.slice(-1));
+  } else if (id.startsWith('house')) visit(+id.slice(-1));
   else if (id.startsWith('box')) selectBadge(+id.slice(-1));
   else if (id === 'badge') go(4);
   else if (id === 'save') drawCard(true);
@@ -982,6 +1090,14 @@ function dispatch(id) {
     nav();
   } else if (id === 'reset') {
     choice = -1;
+    world = maxWorld;
+    achievement = earned?.[0] ?? null;
+    if (webMode)
+      partner = Math.max(
+        0,
+        importer.cast.findIndex((item) => item.title === title),
+      );
+    privateMode = webMode;
     opened.clear();
     go(0);
   }
@@ -1000,8 +1116,8 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.target.tagName === 'BUTTON' && ['Enter', ' '].includes(e.key)) return;
-  if (diaryKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Escape'].includes(e.key)) {
-    if (e.repeat || diaryKey(e.key)) {
+  if (timeKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Escape'].includes(e.key)) {
+    if (e.repeat || timeKey(e.key)) {
       e.preventDefault();
       return;
     }
@@ -1013,12 +1129,6 @@ document.addEventListener('keydown', (e) => {
     fast = true;
     return;
   }
-  if (page === 1 && rhythm && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
-    const i = +$('#hours .current').dataset.action.slice(4);
-    const nextHour = (i + (e.key === 'ArrowLeft' ? 23 : 1)) % 24;
-    dispatch('hour' + nextHour);
-    return;
-  }
   if (
     page === 6 &&
     scene.querySelector('.partner canvas') &&
@@ -1028,7 +1138,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'ArrowLeft' || e.key === 'Escape') {
-    if (page === 6) go(4);
+    if (page === 6) webMode ? go(5, true) : go(4);
     else if (page === 2 && project > 0) visit(project - 1);
     else if (page > 0) dispatch('back');
     return;

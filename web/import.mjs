@@ -1,3 +1,7 @@
+import { earned } from './achievements.mjs';
+export * from './finale.mjs';
+export { worlds, worldIndex, tokenAmount } from './worlds.mjs';
+export { achievements } from './achievements.mjs';
 import { icon } from '../pixels.js';
 import { report } from '../cli/report.mjs';
 import { REPORT_YEAR, selection, dropFiles, combine, reopen, inventory, labels } from './files.mjs';
@@ -20,7 +24,7 @@ const size = (n) =>
         : n + ' B';
 export { REPORT_YEAR };
 export { restoreRecap, clearRecap } from './recap.mjs';
-export { cast, nextPartner, loadCast, portrait, mountPartner } from '../companions.js';
+export { cast, nextPartner, mountPartner } from '../companions.js';
 let records = [],
   job,
   worker,
@@ -454,21 +458,17 @@ export function exampleReport() {
         project: ['Star Garden', 'Paper Kite', 'Moonlight', 'Atlas'][d % 4],
       });
   }
-  return {
-    ...report(
-      {
-        messages,
-        commands: 12860,
-        nonzero: 321,
-        gitStatus: 592,
-        tokens: 152400000,
-        cached: 67000000,
-        agentTokens: 25200000,
-        skipped: 0,
-        invalid: 0,
-      },
-      +new Date(year, 11, 31, 23, 59, 59),
-    ),
-    example: true,
+  const data = {
+    messages,
+    commands: 12860,
+    nonzero: 321,
+    gitStatus: 592,
+    tokens: 86240000000,
+    cached: 67000000000,
+    agentTokens: 15240000000,
+    skipped: 0,
+    invalid: 0,
   };
+  const recap = report(data, +new Date(year, 11, 31, 23, 59, 59));
+  return { ...recap, achievements: earned(data, recap), example: true };
 }

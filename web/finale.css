@@ -1,0 +1,282 @@
+.world {
+  text-align: center;
+  background: #050a21;
+}
+.world canvas {
+  width: 100%;
+  display: block;
+  position: absolute;
+  top: 0;
+  image-rendering: pixelated;
+}
+.world:not(.illuminated) .vista {
+  visibility: hidden;
+}
+.world:not(.illuminated) .totals {
+  visibility: hidden;
+}
+.world:not(.illuminated) {
+  background: radial-gradient(ellipse at 50% 60%, #1b2e5c, #070e26 68%);
+}
+.energy,
+.world-error {
+  position: absolute;
+  top: 16cqw;
+  width: 100%;
+  font-size: 2.3cqw;
+  text-shadow:
+    0 0.2cqw #0b102b,
+    0 0 0.7cqw #050b28;
+}
+.world-error button {
+  color: #90ffd9;
+}
+.energy h2 {
+  font-size: 5.4cqw;
+  margin: 1.5cqw 0;
+  color: #ffdc8a;
+}
+.world.illuminated ~ #bar .keys {
+  gap: 1.5cqw;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .world.illuminated:not(.instant) .vista {
+    animation: dawn 0.78s steps(12) both;
+  }
+  .world.illuminated:not(.instant) .totals {
+    animation: rise 0.46s steps(9) 0.55s both;
+  }
+  .collection[open] {
+    animation: arrive 0.2s steps(5);
+  }
+}
+@keyframes dawn {
+  from {
+    filter: brightness(0.13) saturate(0.4);
+  }
+  65% {
+    filter: brightness(1.32);
+  }
+  to {
+    filter: none;
+  }
+}
+.collection {
+  color: #fff6da;
+  width: min(760px, 94vw);
+  max-height: 88svh;
+  padding: clamp(14px, 3vw, 28px);
+  font:
+    18px/1.35 'Fusion Pixel',
+    monospace;
+  background: linear-gradient(140deg, #18294c, #0a1731 64%);
+  border: 3px solid #7892bf;
+  box-shadow:
+    0 0 0 4px #070f29,
+    0 10px #04091d;
+  scrollbar-color: #566e98 #142443;
+  overscroll-behavior: contain;
+}
+.collection::backdrop {
+  background: #020719bb;
+  backdrop-filter: blur(3px);
+}
+.collection header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #91ffda;
+}
+.collection header button {
+  width: 40px;
+  height: 40px;
+  font-size: 30px;
+}
+.collection h2 {
+  font-size: 28px;
+}
+.collection p {
+  margin: 8px 0 18px;
+}
+.collection section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.collection section:has(canvas) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.collection section button {
+  display: flex;
+  flex-direction: column;
+  background: #0b142b;
+  text-align: left;
+  padding: 12px;
+  gap: 6px;
+  border: 2px solid #354a6e;
+}
+.collection section button:has(canvas) {
+  align-items: center;
+}
+.collection section button:enabled:hover {
+  border-color: #a5f9e6;
+}
+.collection section [aria-pressed='true'] {
+  background: #133347;
+  border-color: #ffdb83;
+  color: #ffdb83;
+}
+.collection section button:disabled {
+  cursor: default;
+  color: #a8b7cc;
+  filter: none;
+}
+.collection button:disabled canvas {
+  filter: grayscale(1) brightness(0.48);
+}
+.collection button canvas {
+  width: 100%;
+  image-rendering: pixelated;
+}
+.collection button svg {
+  margin-right: 0.4em;
+  color: #ffda86;
+}
+.collection small {
+  color: #b8cde3;
+  font-size: 15px;
+}
+@media (max-width: 620px) {
+  .collection section {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .collection section:has(canvas) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .collection section button {
+    font-size: 16px;
+    padding: 8px;
+  }
+  .collection small {
+    font-size: 14px;
+  }
+}
+
+.collection.poster {
+  width: min(1100px, 96vw, 133svh);
+  max-height: 96svh;
+  padding: clamp(12px, 2vw, 22px);
+}
+.poster canvas {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+  outline: 1px solid #5878ab;
+}
+.poster nav {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+.poster nav button {
+  flex: 1;
+  padding: 9px 2px;
+  color: #c4d6ed;
+  background: #0a1731;
+  border: 2px solid #344f78;
+}
+.poster nav button[aria-pressed='true'] {
+  color: #ffdc85;
+  background: #183350;
+  border-color: #ffdc85;
+}
+.poster footer {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.poster footer span {
+  font-size: 16px;
+  color: #c2d7ed;
+}
+.poster .download {
+  background: #ffda80;
+  color: #302030;
+  box-shadow:
+    inset 0 3px #fff4b8,
+    inset 0 -4px #dc8030;
+  padding: 10px 22px 13px;
+  white-space: nowrap;
+}
+.poster .download:hover,
+.poster .download:focus-visible {
+  color: #251b29;
+}
+.poster .download:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+@media (max-width: 620px) {
+  .poster nav {
+    gap: 4px;
+  }
+  .poster nav button {
+    font-size: clamp(11px, 3.2vw, 16px);
+  }
+  .poster footer span {
+    font-size: 13px;
+  }
+  .poster .download {
+    padding: 10px 12px 13px;
+    font-size: 16px;
+  }
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  #game:has(#scene.world) #stage {
+    height: 143.24cqw;
+  }
+  #scene.world ~ #bar {
+    height: 28cqw;
+  }
+  #scene.world.illuminated ~ #bar .keys {
+    width: 100%;
+    justify-content: space-around;
+    gap: 0;
+  }
+  #scene.world.illuminated ~ #bar .keys:first-child button {
+    font-size: 3.1cqw;
+  }
+  #scene.world.illuminated ~ #bar .go {
+    padding: 0 4cqw 0.45cqw;
+  }
+  .energy,
+  .world-error {
+    top: 41cqw;
+    font-size: 4.2cqw;
+  }
+  .energy h2 {
+    font-size: 8cqw;
+  }
+  #game:has(.world) .portrait {
+    display: none;
+  }
+}
+/* The illuminated world includes the example marker in the artwork itself. */
+.example #stage:has(.world.illuminated)::after {
+  display: none;
+}
+@media (min-width: 761px) and (max-height: 880px) {
+  .collection.poster {
+    width: min(96vw, max(520px, calc(170svh - 310px)));
+    padding: 14px;
+  }
+  .poster nav {
+    margin: 6px 0 12px;
+  }
+  .poster footer {
+    margin-top: 12px;
+  }
+}

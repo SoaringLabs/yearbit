@@ -79,8 +79,10 @@ try {
     assert.ok([mime].flat().includes(type), path + ' returned ' + type);
     return Buffer.from(await asset.arrayBuffer());
   };
-  const atlas = await getAsset('/web/companions.webp', 'image/webp');
-  assert.equal(atlas.toString('ascii', 8, 12), 'WEBP');
+  for (const name of ['companions', 'heroes', 'horizons', 'cosmos']) {
+    const atlas = await getAsset('/web/' + name + '.webp', 'image/webp');
+    assert.equal(atlas.toString('ascii', 8, 12), 'WEBP');
+  }
   for (const name of ['favicon', 'yearbit', 'yearbit-2026'])
     assert.match(
       (await getAsset('/' + name + '.svg', 'image/svg+xml')).toString(),

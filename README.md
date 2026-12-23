@@ -1,6 +1,6 @@
 # Yearbit
 
-[Yearbit](https://yearbit.soaring-labs.com/) 把 Codex 和 Claude Code 的本地会话记录做成一份像素风年度回顾。2026 版支持合并导入两个平台的存档，查看每日足迹、项目和协作统计，选择徽章和搭档，保存年度角色卡。
+[Yearbit](https://yearbit.soaring-labs.com/) 把 Codex 和 Claude Code 的本地会话记录做成一份像素风年度回顾。2026 版支持合并导入两个平台的存档，查看每日足迹、项目和协作统计，点亮年度世界，选择徽章、搭档和隐藏成就，保存年度海报或角色卡。
 
 ## 本地开发
 
