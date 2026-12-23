@@ -22,6 +22,7 @@ export function saveRecap(report) {
       JSON.stringify({
         version,
         achievements: report.achievements,
+        achievementProgress: report.achievementProgress,
         cutoff,
         sources,
         hours,
@@ -49,6 +50,13 @@ function valid(data) {
     (data.achievements === undefined ||
       (strings(data.achievements) &&
         data.achievements.every((id) => Object.hasOwn(achievements, id)))) &&
+    (data.achievementProgress === undefined ||
+      (data.achievementProgress !== null &&
+        typeof data.achievementProgress === 'object' &&
+        !Array.isArray(data.achievementProgress) &&
+        Object.entries(data.achievementProgress).every(
+          ([id, value]) => Object.hasOwn(achievements, id) && Number.isFinite(value) && value >= 0,
+        ))) &&
     typeof data.cutoff === 'string' &&
     /^\d{4}-\d{2}-\d{2}$/.test(data.cutoff) &&
     Number(data.cutoff.slice(0, 4)) === REPORT_YEAR &&

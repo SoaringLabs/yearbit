@@ -9,7 +9,6 @@ const mint = '#99ffdd',
   ice = '#cadff7',
   lilac = '#e2ceff';
 const tones = [mint, '#8adfff', gold, lilac];
-const ink = '#06102c';
 function pens(ctx) {
   function rect(x, y, w, h, color) {
     ctx.fillStyle = color;
@@ -68,7 +67,131 @@ function pens(ctx) {
   function icon(key, x, y, size, color) {
     drawIcon(ctx, key, x, y, size / 12, color);
   }
-  return { rect, box, text, shade, icon };
+  function stamp(key, color, x, y, size, ribbon) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(medal(key, color, ribbon), x, y, size, size);
+    ctx.restore();
+  }
+  return { rect, box, text, shade, icon, stamp };
+}
+
+// Paint the sprite on an integer grid first, so even a scaled poster has crisp edges.
+export function medal(key, color, ribbon = true) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'medal';
+  canvas.width = canvas.height = 48;
+  canvas.setAttribute('aria-hidden', 'true');
+  const ctx = canvas.getContext('2d');
+  const ink = '#140e27';
+  function rect(x, y, w, h, fill) {
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, y, w, h);
+  }
+  // Each row describes the left edge. Reflect it for a symmetric, stepped outline.
+  function rows(top, edges, fill) {
+    edges.forEach((edge, i) => rect(edge, top + i * 2, 48 - edge * 2, 2, fill));
+  }
+  function bands(...stripes) {
+    const paint = ctx.createLinearGradient(0, 0, 0, 48);
+    let from = 0;
+    for (const [to, tone] of stripes) {
+      paint.addColorStop(from / 48, tone);
+      paint.addColorStop(to / 48, tone);
+      from = to;
+    }
+    return paint;
+  }
+  const metal = bands(
+    [8, '#fffaaf'],
+    [16, '#ffc354'],
+    [24, '#e48a32'],
+    [30, '#ffdb67'],
+    [40, '#e78930'],
+    [48, '#ffcf50'],
+  );
+  const enamel = bands(
+    [12, '#50315a'],
+    [17, '#332047'],
+    [26, '#201837'],
+    [32, '#302044'],
+    [48, '#533155'],
+  );
+  if (ribbon) {
+    // Split velvet tails with a folded edge, tucked behind a minted gold coin.
+    for (const flip of [false, true]) {
+      ctx.save();
+      if (flip) {
+        ctx.translate(48, 0);
+        ctx.scale(-1, 1);
+      }
+      rect(9, 30, 14, 7, ink);
+      rect(7, 37, 14, 6, ink);
+      rect(5, 41, 5, 6, ink);
+      rect(16, 41, 5, 5, ink);
+      rect(9, 35, 12, 5, '#9e2547');
+      rect(8, 38, 11, 3, '#fa4450');
+      rect(7, 41, 5, 2, '#fa4450');
+      rect(7, 43, 2, 2, '#ff8560');
+      rect(15, 41, 4, 2, '#cc2b49');
+      rect(18, 43, 2, 1, '#ff5662');
+      rect(10, 36, 2, 4, '#ff8560');
+      ctx.restore();
+    }
+    rows(1, [18, 13, 10, 8, 6, 6, 4, 4, 4, 4, 4, 4, 4, 6, 6, 8, 10, 13, 18], ink);
+    rows(3, [18, 13, 10, 8, 8, 6, 6, 6, 6, 6, 6, 6, 8, 8, 10, 13, 18], '#9a4527');
+    rows(3, [18, 14, 11, 9, 8, 7, 7, 7, 7, 7, 7, 8, 9, 11, 14, 18], metal);
+    rows(7, [18, 14, 12, 11, 10, 10, 10, 10, 10, 11, 12, 14, 18], '#ffed89');
+    rows(7, [19, 15, 13, 12, 11, 11, 11, 11, 12, 13, 15, 19], ink);
+    rows(9, [19, 15, 14, 13, 13, 13, 13, 14, 15, 19], enamel);
+    rect(10, 9, 3, 3, '#fffcd6');
+    rect(32, 29, 3, 2, '#fff6a9');
+  } else {
+    // Enamel shield, with a raised rim and a pointed foot.
+    rows(2, [21, 16, 10, 4, 2, 2, 2, 2, 2, 2, 3, 3, 4, 5, 6, 8, 10, 12, 15, 18, 21, 23], ink);
+    rows(4, [21, 16, 10, 4, 4, 4, 4, 4, 4, 5, 5, 6, 7, 8, 10, 12, 14, 17, 20, 23], '#a74a26');
+    rows(4, [21, 16, 10, 4, 4, 4, 4, 4, 5, 5, 6, 7, 8, 10, 12, 14, 16, 19, 22], metal);
+    rows(8, [21, 16, 9, 8, 8, 8, 8, 9, 9, 10, 11, 12, 14, 16, 19, 22], ink);
+    rows(10, [21, 16, 10, 10, 10, 10, 11, 11, 12, 13, 14, 16, 18, 21], enamel);
+    rect(5, 10, 6, 2, '#fffcc6');
+    rect(5, 12, 2, 6, '#ffed92');
+    rect(21, 38, 6, 2, '#ffec83');
+  }
+  if (key === 'flame' && !ribbon) {
+    rows(13, [23, 22, 21, 19, 18, 16, 15, 15, 16, 19], '#ed4a24');
+    rect(15, 20, 3, 5, '#ed4a24');
+    rect(30, 18, 2, 7, '#ed4a24');
+    rows(17, [23, 22, 20, 18, 17, 18, 20], color);
+    rows(22, [23, 22, 20, 20, 22], '#fff58e');
+  } else if (key === 'moon') {
+    const y = ribbon ? 10 : 12;
+    const light = ribbon ? '#fff19b' : color;
+    // Hand-cut crescent and four-point star at native sprite resolution.
+    const crescent = [
+      [5, 11],
+      [3, 8],
+      [1, 6],
+      [0, 6],
+      [0, 6],
+      [0, 8],
+      [1, 10],
+      [2, 17],
+      [4, 15],
+      [7, 12],
+    ];
+    for (const [i, [left, right]] of crescent.entries()) {
+      rect(15 + left, y + i * 2, right - left, 2, i === 9 ? '#ce8332' : light);
+    }
+    rect(24, y + 12, 4, 2, light);
+    rect(31, y + 12, 2, 2, light);
+    rect(28, y + 2, 2, 7, '#fffbc3');
+    rect(26, y + 4, 6, 2, '#fffbc3');
+  } else {
+    const y = ribbon ? 11 : 13;
+    drawIcon(ctx, key, 15, y + 2, 1.5, '#8f4728');
+    drawIcon(ctx, key, 15, y, 1.5, color);
+  }
+  return canvas;
 }
 
 function panorama(p, data, hero, height, mobile) {
@@ -104,7 +227,7 @@ function panorama(p, data, hero, height, mobile) {
   for (const dir of [-1, 1])
     rect(512 + (dir === 1 ? 90 : -114) * scale, 131 * scale, 24 * scale, 2, cream);
   const x = mobile ? 286 : 147,
-    floor = mobile ? 740 : height - 42;
+    floor = mobile ? 654 : height - 42;
   hero(x, floor, mobile ? 302 : 164);
   box(x - 55 * scale, floor + 6, 110 * scale, 24 * scale, '#06112be8');
   icon('gem', x - 47 * scale, floor + 6 + 6 * scale, 12 * scale, mint);
@@ -115,25 +238,15 @@ function statistics(p, data, height, mobile) {
   const { text, rect, box, icon } = p;
   const x = mobile ? 24 : 244,
     w = mobile ? 976 : 756,
-    y = mobile ? 820 : height - 112;
-  box(x, y, w, mobile ? 330 : 98, '#06112be8', '#537798', 6);
-  const labels = mobile ? 64 : 32;
-  rect(x + 3, y + labels, w - 6, 1.5, '#466384');
-  data.honors.forEach(({ label, name, icon: key, color }, i) => {
-    const size = mobile ? 32 : 16,
-      start = x + size + (i * w) / 2,
-      cy = y + labels / 2;
-    icon(key, start, cy - size / 2, size, color);
-    text(label, start + 1.4 * size, cy, size, ice);
-    text(name, start + 5.9 * size, cy, size, color, 'left', w / 2 - 7.4 * size);
-  });
+    y = mobile ? 890 : height - 80;
+  box(x, y, w, mobile ? 265 : 66, '#06112bee', '#537798', 6);
   const cols = mobile ? 2 : 4,
     width = w / cols;
   data.metrics.forEach(({ label, value, icon: key }, i) => {
     const col = i % cols,
       row = Math.floor(i / cols),
       cx = x + (col + 0.5) * width;
-    const top = y + labels + row * 130;
+    const top = y + row * 130;
     const s = mobile ? 2 : 1;
     if (col) rect(cx - width / 2, top + 12 * s, 1.5, 42 * s, '#334d71');
     text(value, cx, top + 22 * s, 30 * s, i < 2 ? cream : tones[i], 'center', width - 14);
@@ -186,15 +299,14 @@ function dossier(p, data, hero) {
       i ? '#171437' : '#0a263d',
       i ? '#7863a5' : '#41827f',
     );
-    box(x + 14, 469, 44, 44, ink, color, 7);
-    icon(key, x + 22, 477, 28, color);
+    p.stamp(key, color, x + 9, 461, 60, i === 1);
     text(label, x + 74, 475, 16, color);
     text(name, x + 74, 504, 22, cream, 'left', 161);
   });
 }
 
 function souvenir(p, data, hero) {
-  const { text, rect, box, icon, shade } = p;
+  const { text, rect, box, shade } = p;
   shade(0, 0, 525, 0, [
     [0, '#040923e8'],
     [0.58, '#050e2ca8'],
@@ -231,10 +343,10 @@ function souvenir(p, data, hero) {
   });
   data.honors.forEach(({ label, name, icon: key, color }, i) => {
     const x = 35 + i * 204;
-    box(x, 495, 194, 38, '#06112bd9', i ? '#9b92b9' : '#68a8a5', 3);
-    icon(key, x + 9, 506, 16, color);
-    text(label, x + 32, 514, 15, ice);
-    text(name, x + 99, 514, 16, cream, 'left', 86);
+    box(x, 480, 194, 62, '#06112bf2', i ? '#ce9a4c' : '#68a8a5', 3);
+    p.stamp(key, color, x + 4, 485, 52, i === 1);
+    text(label, x + 60, 497, 14, ice);
+    text(name, x + 60, 523, 20, color, 'left', 128);
   });
   hero(531, 548, 157);
   box(472, 349, 118, 27, '#07122bea', '#76bfc9');
@@ -265,7 +377,16 @@ export function drawPoster(canvas, art, style, { live = false, mobile = false } 
   else if (style === 'C') souvenir(p, data, hero);
   else {
     panorama(p, data, hero, height, mobile);
-    if (!live) statistics(p, data, height, mobile);
+    if (!live) {
+      data.honors.forEach(({ label, name, icon, color }, i) => {
+        const x = 244 + i * 384;
+        p.box(x, 422, 372, 64, '#06112bef', i ? '#ce9a4c' : '#68a8a5');
+        p.stamp(icon, color, x + 12, 427, 54, i === 1);
+        p.text(label, x + 82, 454, 18, ice);
+        p.text(name, x + 170, 454, 25, color, 'left', 188);
+      });
+      statistics(p, data, height, mobile);
+    }
   }
 }
 

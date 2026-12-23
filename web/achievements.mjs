@@ -1,94 +1,182 @@
-// Stable keys are all that survives the scan. Keep the conditions alongside the copy.
+// Name, condition, pixel emblem, target, unit and a short caption for the world view.
+// One-off events have no measurable distance to completion.
 export const achievements = {
-  owl: ['夜行动物', '凌晨 0 点到 5 点前发出超过 100 条消息'],
-  bird: ['早起的鸟儿', '有 30 天在早上 5 点到 8 点前发过消息'],
-  last: ['再改最后一版', '晚上 11 点和次日凌晨 3 点还在同一段会话里'],
-  clock: ['时区自由', '一天的 24 个小时里都留下过足迹'],
-  week: ['七日之约', '连续活跃 7 天'],
-  month: ['风雨无阻', '连续活跃 30 天'],
-  year: ['今天也不例外', '全年活跃至少 300 天'],
-  back: ['久别重逢', '中断至少 30 天后又回来了'],
-  maker: ['开坑专业户', '这一年动手做过至少 30 个项目'],
-  octopus: ['章鱼开发者', '同一天在至少 8 个项目间穿梭'],
-  revive: ['项目复活术', '把搁置了至少 90 天的项目重新打开'],
-  focus: ['一生只爱一个', '至少 500 条消息中，九成以上给了同一个项目'],
-  photos: ['能截图就不打字', '这一年发出了至少 1,000 张图片'],
-  serial: ['长篇连载', '在一段会话里发出至少 200 条消息'],
-  saga: ['洗耳恭听', '同一段会话从头到尾跨越至少 30 个日历日'],
-  peak: ['千言万语', '一天里发出了至少 500 条消息'],
-  duo: ['左右开弓', '同一天用过 Codex 和 Claude Code'],
-  quick: ['两边都不得罪', '在 60 秒内分别给两位搭档发过消息'],
-  team: ['三人行', '和两位搭档一起做过同名项目'],
-  lead: ['AI 项目经理', '用量达到 100 万 Token，子代理占比至少一成'],
-  status: ['先看看状态', '执行 git status 至少 1,000 次'],
-  commander: ['指挥官', '执行了至少 10,000 条命令'],
-  weekend: ['周末失踪人口', '有至少 60 个周末日留下了记录'],
-  newyear: ['新年第一行代码', '元旦凌晨 5 点前已经发过消息'],
+  owl: ['夜行动物', '在 00:00–04:59 累计发出至少 101 条消息', 'moon', 101, '条消息', '凌晨发出'],
+  bird: ['早起的鸟儿', '有 30 天在 05:00–07:59 发过消息', 'sunrise', 30, '天', '清晨活跃'],
+  last: [
+    '再改最后一版',
+    '在同一会话中，23 点和次日凌晨 3 点都发过消息',
+    'clock',
+    null,
+    '从深夜聊到次日凌晨',
+  ],
+  clock: ['时区自由', '全年合计，24 个整点时段都发过消息', 'clock', 24, '个时段', '覆盖全天'],
+  week: ['七日之约', '连续活跃至少 7 天', 'flame', 7, '天', '最长连续活跃'],
+  month: ['风雨无阻', '连续活跃至少 30 天', 'shield', 30, '天', '最长连续活跃'],
+  year: ['今天也不例外', '全年活跃至少 300 天', 'sun', 300, '天', '全年活跃'],
+  back: ['久别重逢', '中断至少 30 天后又回来发消息', 'redo', 30, '天', '离开后再度活跃，间隔'],
+  maker: ['开坑专业户', '这一年动手做过至少 30 个有名称的项目', 'map', 30, '个', '参与项目'],
+  octopus: [
+    '章鱼开发者',
+    '同一天在至少 8 个有名称的项目间穿梭',
+    'branch',
+    8,
+    '个项目',
+    '单日最多参与',
+  ],
+  revive: [
+    '项目复活术',
+    '在搁置至少 90 天的同名项目中再次发消息',
+    'sprout',
+    90,
+    '天',
+    '重启前搁置',
+  ],
+  focus: ['一生只爱一个', '至少 500 条消息中，九成以上给了同一个有名称的项目', 'heart'],
+  photos: ['能截图就不打字', '这一年发出了至少 1,000 张图片', 'photo', 1000, '张', '全年发图'],
+  serial: ['长篇连载', '在一段会话里发出至少 200 条消息', 'book', 200, '条消息', '单次会话最多'],
+  saga: [
+    '洗耳恭听',
+    '同一段会话从头到尾跨越至少 30 个日历日',
+    'hourglass',
+    30,
+    '天',
+    '最长会话跨度',
+  ],
+  peak: ['千言万语', '一天里发出了至少 500 条消息', 'bolt', 500, '条消息', '单日最多'],
+  duo: ['左右开弓', '同一天用过 Codex 和 Claude Code', 'duo', null, '同一天与两位搭档协作'],
+  quick: [
+    '两边都不得罪',
+    '在 60 秒内分别给 Codex 和 Claude Code 发过消息',
+    'bolt',
+    null,
+    '一分钟内切换两位搭档',
+  ],
+  team: [
+    '三人行',
+    '和 Codex、Claude Code 一起做过同名项目',
+    'branch',
+    null,
+    '两位搭档参与同一项目',
+  ],
+  lead: ['AI 项目经理', '用量达到 100 万 Token，子代理占比至少一成', 'crown'],
+  status: ['先看看状态', '执行 git status 至少 1,000 次', 'terminal', 1000, '次', '查看状态'],
+  commander: ['指挥官', '执行了至少 10,000 条命令', 'flag', 10000, '条', '累计执行命令'],
+  weekend: ['周末失踪人口', '有至少 60 个周末日留下了记录', 'star', 60, '天', '周末活跃'],
+  newyear: [
+    '新年第一行代码',
+    '1 月 1 日 00:00–04:59 发过消息',
+    'spark',
+    null,
+    '元旦凌晨留下第一条消息',
+  ],
 };
 
-// report() has already sorted and deduplicated input events before this pass.
-export function earned(data, { stats, hours }) {
-  const { messages, tokens, agentTokens } = data;
+const fmt = (n) => n.toLocaleString('en-US');
+const percent = (ratio) => Math.floor(ratio * 1000) / 10 + '%';
+
+// Use the same unrounded counters for eligibility and the collection UI.
+export function progressFor(id, values, stats) {
+  const [, , , goal, unit, prefix] = achievements[id];
+  if (goal === null) return { caption: unit };
+  const current = values?.[id];
+  if (current == null) return {};
+  if (id === 'focus' || id === 'lead') {
+    const focus = id === 'focus';
+    const total = focus ? stats.messages : stats.rawTokens;
+    const share = total ? current / total : 0;
+    const ratio = Math.min(total / (focus ? 500 : 1e6), share / (focus ? 0.9 : 0.1));
+    const caption = (focus ? '主力项目占比 ' : '子代理占比 ') + percent(share);
+    return {
+      ratio,
+      caption,
+      detail: fmt(total) + (focus ? ' 条消息' : ' Token') + ' · ' + caption,
+    };
+  }
+  return {
+    ratio: current / goal,
+    caption: prefix + ' ' + fmt(current) + ' ' + unit,
+    detail: fmt(current) + ' / ' + fmt(goal) + ' ' + unit,
+  };
+}
+
+// Older local reports already have these counts. Only store the remaining counters.
+export function collectionCounters({ stats, hours, diary, achievementProgress }) {
+  const values = {
+    owl: hours.slice(0, 5).reduce((a, b) => a + b, 0),
+    clock: hours.filter(Boolean).length,
+    week: stats.streak,
+    month: stats.streak,
+    year: stats.days,
+    peak: stats.peak,
+    status: stats.gitStatus,
+    commander: stats.commands,
+    ...achievementProgress,
+  };
+  if (diary.every((day) => !day || Number.isFinite(day.images)))
+    values.photos = diary.reduce((n, day) => n + (day?.images ?? 0), 0);
+  return values;
+}
+
+// report() already sorted and deduplicated the input. Retain counts, never event identifiers.
+export function achievementReport(data, recap) {
   const threads = new Map(),
     projects = new Map(),
     dayProjects = new Set();
-  const result = new Set();
-  let lastDay,
-    lastSource,
-    lastTime,
-    earlyDay,
-    early = 0,
-    weekends = 0,
-    images = 0;
-  for (const { t, thread, project, images: count } of messages) {
+  const events = new Set();
+  const values = {
+    bird: 0,
+    back: 0,
+    maker: 0,
+    octopus: 0,
+    revive: 0,
+    focus: 0,
+    serial: 0,
+    saga: 0,
+    lead: data.agentTokens ?? 0,
+    weekend: 0,
+  };
+  let lastDay, lastSource, lastTime, earlyDay;
+  for (const { t, thread, project } of data.messages) {
     const date = new Date(t),
       h = date.getHours();
-    // Local calendar days remain consecutive through DST changes.
+    // Count whole inactive local dates, including across DST changes.
     const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
     const claude = thread.startsWith('Claude Code');
     if (day !== lastDay) {
-      if (day - lastDay > 30) result.add('back');
-      if ([0, 6].includes(date.getDay())) weekends++;
+      if (lastDay !== undefined) values.back = Math.max(values.back, day - lastDay - 1);
+      if ([0, 6].includes(date.getDay())) values.weekend++;
       dayProjects.clear();
-    } else if (lastSource !== claude) result.add('duo');
-    if (lastSource !== claude && t - lastTime <= 60000) result.add('quick');
+    } else if (lastSource !== claude) events.add('duo');
+    if (lastSource !== claude && t - lastTime <= 60000) events.add('quick');
     lastSource = claude;
     lastTime = t;
     lastDay = day;
-    if (h < 5 && date.getMonth() === 0 && date.getDate() === 1) result.add('newyear');
+    if (h < 5 && date.getMonth() === 0 && date.getDate() === 1) events.add('newyear');
     if (h >= 5 && h < 8 && day !== earlyDay) {
       earlyDay = day;
-      early++;
+      values.bird++;
     }
-    images += count;
     const session = threads.get(thread) ?? { first: day, count: 0 };
-    if (++session.count >= 200) result.add('serial');
-    if (day - session.first >= 29) result.add('saga');
+    values.serial = Math.max(values.serial, ++session.count);
+    values.saga = Math.max(values.saga, day - session.first + 1);
     if (h === 23) session.late = day;
-    if (h === 3 && session.late === day - 1) result.add('last');
+    if (h === 3 && session.late === day - 1) events.add('last');
     threads.set(thread, session);
     if (project === '本地项目') continue;
     dayProjects.add(project);
-    if (dayProjects.size >= 8) result.add('octopus');
-    const item = projects.get(project) ?? { claude, count: 0 };
-    if (day - item.day > 90) result.add('revive');
-    if (item.claude !== claude) result.add('team');
-    if (++item.count >= messages.length * 0.9 && messages.length >= 500) result.add('focus');
+    values.octopus = Math.max(values.octopus, dayProjects.size);
+    const item = projects.get(project) ?? { claude, count: 0, day };
+    values.revive = Math.max(values.revive, day - item.day - 1);
+    if (item.claude !== claude) events.add('team');
+    values.focus = Math.max(values.focus, ++item.count);
     item.day = day;
     projects.set(project, item);
   }
-  if (hours.slice(0, 5).reduce((a, b) => a + b, 0) > 100) result.add('owl');
-  if (early >= 30) result.add('bird');
-  if (hours.every(Boolean)) result.add('clock');
-  if (stats.streak >= 7) result.add('week');
-  if (stats.streak >= 30) result.add('month');
-  if (stats.days >= 300) result.add('year');
-  if (projects.size >= 30) result.add('maker');
-  if (images >= 1000) result.add('photos');
-  if (stats.peak >= 500) result.add('peak');
-  if (tokens >= 1e6 && agentTokens / tokens >= 0.1) result.add('lead');
-  if (stats.gitStatus >= 1000) result.add('status');
-  if (stats.commands >= 10000) result.add('commander');
-  if (weekends >= 60) result.add('weekend');
-  return Object.keys(achievements).filter((key) => result.has(key));
+  values.maker = projects.size;
+  const counters = collectionCounters({ ...recap, achievementProgress: values });
+  const unlocked = Object.keys(achievements).filter(
+    (key) => events.has(key) || progressFor(key, counters, recap.stats).ratio >= 1,
+  );
+  return { achievements: unlocked, achievementProgress: values };
 }

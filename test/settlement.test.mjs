@@ -71,3 +71,18 @@ test('missing usage, legacy snapshots, and opt-out never fabricate an achievemen
   assert.equal(hidden.honors.length, 1);
   assert.doesNotMatch(hidden.description, /夜行动物/);
 });
+
+test('posters use the equipped emblems without publishing personal progress or locked titles', () => {
+  const data = settlement({
+    ...state,
+    achievementProgress: { focus: 634455 },
+    achievement: 'week',
+  });
+  assert.deepEqual(
+    data.honors.map((h) => h.icon),
+    ['flame', 'flame'],
+  );
+  assert.equal(data.honors[0].color, '#ff9759');
+  assert.doesNotMatch(JSON.stringify(data), /634455|private/);
+  assert.equal(settlement({ ...state, achievement: 'month' }).honors.length, 1);
+});

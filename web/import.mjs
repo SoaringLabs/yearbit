@@ -1,7 +1,7 @@
-import { earned } from './achievements.mjs';
+import { achievementReport } from './achievements.mjs';
 export * from './finale.mjs';
 export { worlds, worldIndex, tokenAmount } from './worlds.mjs';
-export { achievements } from './achievements.mjs';
+export { achievements, collectionCounters } from './achievements.mjs';
 import { icon } from '../pixels.js';
 import { report } from '../cli/report.mjs';
 import { REPORT_YEAR, selection, dropFiles, combine, reopen, inventory, labels } from './files.mjs';
@@ -470,5 +470,5 @@ export function exampleReport() {
     invalid: 0,
   };
   const recap = report(data, +new Date(year, 11, 31, 23, 59, 59));
-  return { ...recap, achievements: earned(data, recap), example: true };
+  return { ...recap, ...achievementReport(data, recap), example: true };
 }

@@ -152,8 +152,7 @@ function nav(label = '继续', skip = true) {
         action('reset', icon('redo') + '重玩') +
         action('world', icon('map') + '切换世界') +
         action('partner', icon('star') + '更换搭档') +
-        action('badge', icon('gem') + '徽章') +
-        action('achievement', icon('crown') + '成就') +
+        action('achievement', icon('crown') + '成就图鉴') +
         '</div><div class="keys">' +
         action('details', '数据详情', 'dim') +
         action('poster', icon('save') + '保存年度海报', 'go') +
@@ -251,6 +250,7 @@ let hours,
   world = 0,
   maxWorld = 0,
   earned,
+  achievementProgress,
   achievement = null;
 const tokenLabel = (raw, rounded) =>
   raw >= 1e11
@@ -268,6 +268,7 @@ function useReport(data) {
   ({ hours, dates, diary, stats, projects, badges, title, cutoff, coverage } = data || {});
   example = !!data?.example;
   earned = data?.achievements;
+  achievementProgress = webMode && earned ? importer.collectionCounters(data) : undefined;
   achievement = earned?.[0] ?? null;
   if (webMode) world = maxWorld = importer.worldIndex(stats?.rawTokens);
   partner = webMode
@@ -674,8 +675,10 @@ function refreshWorld(immediate = true) {
     partner,
     title,
     badge: badges[choice],
+    peakImages: Math.max(...diary.map((day) => day?.images ?? 0)),
     choice,
     earned,
+    achievementProgress,
     achievement,
     stats,
   });
@@ -942,7 +945,14 @@ async function drawCard(save = false) {
     dim,
   );
   line(gems[choice], '年度徽章', badges[choice][1], achievement ? 456 : 475, badges[choice][3]);
-  if (achievement) line('crown', '隐藏成就', importer.achievements[achievement][0], 490, gold);
+  if (achievement)
+    line(
+      importer.achievements[achievement][2],
+      '隐藏成就',
+      importer.achievements[achievement][0],
+      490,
+      gold,
+    );
   canvas.setAttribute(
     'aria-label',
     title +
@@ -1042,10 +1052,13 @@ function dispatch(id) {
         update([392, 523, 784]);
       });
     if (id === 'achievement')
-      return importer.chooseAchievement(earned, achievement, (key) => {
-        achievement = key;
-        update([523, 659, 784]);
-      });
+      return importer.chooseAchievement(
+        { earned, achievementProgress, stats, achievement },
+        (key) => {
+          achievement = key;
+          update([523, 659, 784]);
+        },
+      );
     if (id === 'partner')
       return importer.choosePartner(partner, (index) => {
         partner = index;

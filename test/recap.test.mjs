@@ -129,3 +129,18 @@ test('saved reports carry earned keys, accept older snapshots, and reject unreco
   saveRecap({ ...report, achievements: ['constructor'] });
   assert.equal(restoreRecap('navigate'), null);
 });
+
+test('collection counters round trip as numbers, with older snapshots still readable', (t) => {
+  const values = browser(t);
+  saveRecap(report);
+  assert.deepEqual(restoreRecap('navigate').achievementProgress, report.achievementProgress);
+  saveRecap({ ...report, achievementProgress: undefined });
+  assert.deepEqual(restoreRecap('navigate').achievements, report.achievements);
+  for (const invalid of [{ week: -1 }, { maker: 'secret' }, { outside: 10 }, [], null]) {
+    values.set(
+      'yearbit.recap',
+      JSON.stringify({ ...report, version: 1, achievementProgress: invalid }),
+    );
+    assert.equal(restoreRecap('navigate'), null);
+  }
+});

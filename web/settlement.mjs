@@ -22,14 +22,14 @@ export function settlement({
       label: '年度徽章',
       name: badge[1],
       icon: badgeIcon,
-      color: '#90ffda',
+      color: badge[3],
     },
   ];
   if (achievement && earned?.includes(achievement)) {
     honors.push({
       label: '隐藏成就',
       name: achievements[achievement][0],
-      icon: achievement === 'owl' ? 'moon' : 'crown',
+      icon: achievements[achievement][2],
       color: '#ffdf8c',
     });
   }

@@ -1,9 +1,9 @@
 import { settlement } from './settlement.mjs';
-import { drawPoster, drawStats, previewPoster } from './posters.mjs';
+import { drawPoster, drawStats, medal, previewPoster } from './posters.mjs';
 import { cast, drawPin, loadCast, portrait } from '../companions.js';
 import { icon, gems } from '../pixels.js';
 import { worlds, tokenAmount } from './worlds.mjs';
-import { achievements } from './achievements.mjs';
+import { achievements, progressFor } from './achievements.mjs';
 
 const assets = new Map();
 function load(name) {
@@ -85,6 +85,53 @@ export async function worldPortrait(index, partner, choice, color) {
   return canvas;
 }
 
+function honors(state, data) {
+  const row = document.createElement('div');
+  row.className = 'showcase';
+  const [badge, selected] = data.honors;
+  function button(action, honor, caption) {
+    const item = document.createElement('button');
+    item.dataset.action = action;
+    item.style.setProperty('--tone', honor.color);
+    item.innerHTML =
+      '<span class="honor-name"><strong></strong><small></small></span><span class="evidence-line"></span>';
+    item.querySelector('small').textContent = honor.label;
+    item.querySelector('strong').textContent = honor.name;
+    item.querySelector('.evidence-line').textContent = caption;
+    item.prepend(medal(honor.icon, honor.color, action === 'achievement'));
+    row.append(item);
+  }
+  const story = [
+    state.stats.late
+      ? '最晚一条消息 · 凌晨 ' + state.stats.late
+      : '今年第一条消息 · ' + state.stats.overview[0],
+    '最长连续活跃 ' + state.stats.streak + ' 天',
+    state.peakImages
+      ? '单日最多发出 ' + state.peakImages.toLocaleString('en-US') + ' 张图片'
+      : '主力项目占消息总数的 ' + state.stats.share + '%',
+    state.stats.peak
+      ? '单日发出 ' + state.stats.peak.toLocaleString('en-US') + ' 条消息'
+      : state.badge[2],
+  ];
+  button('badge', badge, story[state.choice]);
+  if (selected) {
+    const { caption } = progressFor(state.achievement, state.achievementProgress, state.stats);
+    button('achievement', selected, caption ?? '已解锁 · 查看成就图鉴');
+  } else {
+    const caption = !state.earned
+      ? '查看全部解锁条件'
+      : state.earned.length
+        ? '选择一枚成就展示'
+        : '看看怎样解锁第一枚';
+    button(
+      'achievement',
+      { icon: 'crown', color: '#ffde8a', label: '成就图鉴', name: data.metrics[3].value },
+      caption,
+    );
+  }
+  return row;
+}
+
 // Each view owns its canvases. A late asset decode cannot replace a newer selection.
 export function showWorld(scene, state) {
   const { world, partner, stats } = state;
@@ -100,6 +147,7 @@ export function showWorld(scene, state) {
     '<canvas class="totals" aria-hidden="true"></canvas>' +
     '<div class="energy"><p></p><h2></h2><p>这些足迹，点亮了怎样的世界？</p></div>' +
     '<p class="world-error" role="alert" hidden>场景加载失败，请重试。 <button data-action="retry-world">重试</button></p>';
+  scene.append(honors(state, data));
   const canvas = scene.querySelector('.vista'),
     totals = scene.querySelector('.totals');
   const energy = scene.querySelector('.energy');
@@ -248,23 +296,93 @@ export function chooseWorld(max, selected, select) {
   );
 }
 
-export function chooseAchievement(earned, selected, select) {
-  const options = (earned ?? []).map((id) => {
-    const [label, detail] = achievements[id];
-    return { id, label, detail };
+export function chooseAchievement({ earned, achievement, achievementProgress, stats }, select) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'collection album';
+  dialog.setAttribute('aria-label', '成就图鉴');
+  dialog.innerHTML = `<header><h2>成就图鉴</h2><button aria-label="关闭">×</button></header>
+    <div class="album-status"><strong></strong><span></span></div>
+    <div class="album-options"><nav aria-label="筛选成就"></nav><button class="unequip">取消展示</button></div>
+    <section aria-label="成就列表" tabindex="0"></section>`;
+  const list = dialog.querySelector('section');
+  const catalog = Object.keys(achievements).map((id) => {
+    const unlocked = earned?.includes(id);
+    return { id, unlocked, ...progressFor(id, achievementProgress, stats) };
   });
-  const note = !earned
-    ? '这份旧存档没有成就记录，重新读取后可以查看。'
-    : earned.length
-      ? '已解锁 ' +
-        earned.length +
-        ' / ' +
-        Object.keys(achievements).length +
-        '　·　选一个故事留在海报上。'
-      : '这次还没有发现隐藏成就。新的足迹，或许会带来惊喜。';
-  if (options.length)
-    options.unshift({ id: null, label: '不展示成就', detail: '保留你的年度徽章' });
-  picker('隐藏成就', note, options, selected, select);
+  const total = catalog.length;
+  dialog.querySelector('header button').onclick = () => dialog.close();
+  dialog.querySelector('strong').textContent = earned
+    ? '已解锁 ' + earned.length + ' / ' + total
+    : '共 ' + total + ' 项';
+  dialog.querySelector('.album-status span').textContent = !earned
+    ? '旧存档未统计成就，重新读取后可查看。'
+    : catalog.some((item) => !item.caption)
+      ? '旧存档可显示部分进度，重新读取可补齐。'
+      : earned.length
+        ? '选一枚已解锁的成就，展示在全景和海报上。'
+        : '还没解锁成就，看看每枚奖章背后的故事。';
+  const hide = dialog.querySelector('.unequip');
+  hide.hidden = !achievement;
+  function equip(id) {
+    dialog.close();
+    select(id);
+  }
+  hide.onclick = () => equip(null);
+  function entry({ id, unlocked, ratio, detail }) {
+    const [name, condition, symbol] = achievements[id];
+    const active = id === achievement && unlocked;
+    const item = document.createElement(unlocked ? 'button' : 'article');
+    if (unlocked) {
+      item.setAttribute('aria-pressed', String(active));
+      item.onclick = () => equip(id);
+    }
+    const label = !earned ? '未统计' : !unlocked ? '未解锁' : active ? '展示中' : '已解锁';
+    item.innerHTML =
+      '<div class="entry-title"><strong></strong><small></small></div><div class="condition"></div>';
+    item.querySelector('strong').textContent = name;
+    item.querySelector('small').innerHTML =
+      icon(!unlocked ? 'lock' : active ? 'crown' : 'check') + label;
+    item.querySelector('.condition').textContent = condition;
+    item.querySelector('.entry-title').prepend(medal(symbol, '#ffdb82'));
+    if (detail && earned) {
+      const line = document.createElement('div');
+      line.className = 'count-line';
+      const meter = document.createElement('progress');
+      meter.value = Math.min(1, ratio);
+      meter.setAttribute('aria-label', name);
+      meter.setAttribute('aria-valuetext', detail);
+      line.append(meter, detail);
+      item.append(line);
+    }
+    return item;
+  }
+  const tabs = dialog.querySelector('nav');
+  function filter(label, records) {
+    const tab = document.createElement('button');
+    tab.textContent = label + ' ' + records.length;
+    tab.disabled = !records.length;
+    tab.onclick = () => {
+      for (const other of tabs.children) other.setAttribute('aria-pressed', String(other === tab));
+      list.replaceChildren(...records.map(entry));
+      list.scrollTop = 0;
+    };
+    tabs.append(tab);
+  }
+  filter('全部', catalog);
+  if (earned) {
+    filter(
+      '已解锁',
+      catalog.filter((item) => item.unlocked),
+    );
+    filter(
+      '未解锁',
+      catalog.filter((item) => !item.unlocked).sort((a, b) => (b.ratio ?? -1) - (a.ratio ?? -1)),
+    );
+  }
+  tabs.firstChild.click();
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 export function chooseBadge(badges, selected, select) {
