@@ -1,6 +1,6 @@
 import { localizeReport } from '../web/localize-report.mjs';
 import { unitLabel, t, locale, monthLabel } from '../web/i18n.mjs';
-import { ambient, icon, gems, drawIcon, chest, chapter } from './pixels.js';
+import { ambient, icon, gems, drawIcon, fitPixelText, chest, chapter } from './pixels.js';
 import { mountIntro, speaker } from './intro.js';
 import { openDiary } from './diary.js';
 import { openHours, periodOf } from './hours.js';
@@ -154,7 +154,6 @@ function nav(label = t('继续'), skip = true) {
         action('reset', icon('redo') + t('重玩')) +
         action('world', icon('map') + t('切换世界')) +
         action('partner', icon('star') + t('年度人格')) +
-        action('achievement', icon('crown') + t('成就图鉴')) +
         '</div><div class="keys">' +
         action('details', t('数据详情'), 'dim') +
         action('poster', icon('save') + t('保存年度海报'), 'go') +
@@ -849,7 +848,12 @@ async function drawCard(save = false) {
   if (!preview) return;
   const image = $('#final');
   const ready = portraitReady;
-  await Promise.all([cardFont, image.decode(), ready]);
+  await Promise.all([
+    cardFont,
+    document.fonts.load('42px "Fusion Pixel"', '0123456789.,KMBT万亿萬億만억').catch(() => []),
+    image.decode(),
+    ready,
+  ]);
   if (ready !== portraitReady) return;
   if (!preview.isConnected) return;
   const canvas = save ? document.createElement('canvas') : preview;
@@ -857,50 +861,24 @@ async function drawCard(save = false) {
   canvas.height = save ? 1080 : 960;
   const c = canvas.getContext('2d');
   c.scale(1.875, 1.875);
-  const mint = '#8df7d5',
-    cream = '#fff9e2',
-    dim = '#c4d8dc',
-    gold = '#ffda7a';
+  const bg = '#080f29',
+    mint = '#99ffdd',
+    cream = '#fff4d6',
+    dim = '#cadff7',
+    gold = '#ffda83',
+    shadowTone = '#43284f',
+    rule = '#466895';
   const rect = (x, y, w, h, fill) => {
     c.fillStyle = fill;
     c.fillRect(x, y, w, h);
   };
   const text = (str, x, y, size, col = cream, max = 510) => {
-    c.font = size + 'px "Fusion Pixel", monospace';
+    const fitted = fitPixelText(c, str, size, max);
     c.fillStyle = col;
-    c.fillText(str, x, y, max);
+    c.fillText(fitted.text, x, y);
+    return fitted.width;
   };
-  function number(str, x, y, maxWidth = 160) {
-    const font = [
-      '6999996',
-      '4c4444e',
-      'e11e88f',
-      'e11611e',
-      '999f111',
-      'f88e11e',
-      '688e996',
-      'f112244',
-      '6996996',
-      '6997116',
-    ];
-    c.save();
-    c.translate(x, 0);
-    x = 0;
-    const width = str.length * 30 - (str.match(/[.,]/g)?.length || 0) * 12;
-    c.scale(Math.min(1, maxWidth / width), 1);
-    for (const digit of str) {
-      const lines = font[digit] || (digit === '.' ? '0000033' : '0000032'),
-        w = digit === ',' || digit === '.' ? 2 : 4;
-      [...lines].forEach((l, row) => {
-        for (let p = 0; p < w; p++)
-          if (parseInt(l, 16) & (1 << (w - 1 - p))) rect(x + 6 * p, y + 6 * row, 6, 6, gold);
-      });
-      x += 6 * (w + 1);
-    }
-    c.restore();
-    return Math.min(width, maxWidth);
-  }
-  rect(0, 0, 1024, 576, '#02212b');
+  rect(0, 0, 1024, 576, bg);
   c.imageSmoothingEnabled = false;
   const portrait = scene.querySelector('.partner canvas');
   if (portrait) {
@@ -908,21 +886,21 @@ async function drawCard(save = false) {
     c.drawImage(portrait, 0, 0, 512, 512);
     c.imageSmoothingEnabled = false;
     const shadow = c.createLinearGradient(0, 399, 0, 512);
-    shadow.addColorStop(0, '#04112a00');
-    shadow.addColorStop(1, '#04112af5');
+    shadow.addColorStop(0, '#080f2900');
+    shadow.addColorStop(1, '#080f29f2');
     c.fillStyle = shadow;
     c.fillRect(0, 399, 512, 113);
     if (save) {
       c.textAlign = 'center';
-      text(`${t('随行搭档  ·')}  ` + importer.cast[partner].name, 235, 482, 24, cream);
+      text(`${t('随行搭档  ·')}  ` + importer.cast[partner].name, 235, 482, 24, cream, 440);
       c.textAlign = 'start';
     }
   } else {
     c.drawImage(image, 0, 512, 580, 512, -52, 0, 580, 512);
   }
   const shade = c.createLinearGradient(408, 0, 512, 0);
-  shade.addColorStop(0, '#02212b00');
-  shade.addColorStop(0.95, '#02212b');
+  shade.addColorStop(0, '#080f2900');
+  shade.addColorStop(0.95, bg);
   rect(408, 0, 120, 512, shade);
   const x = 510;
   const header = webMode
@@ -937,9 +915,9 @@ async function drawCard(save = false) {
     64,
     21,
     gold,
-    158,
+    152,
   );
-  text(title, x, 122, 43, '#1d5153', 474);
+  text(title, x, 122, 43, shadowTone, 474);
   text(title, x, 118, 43, gold, 474);
   text(
     `${t('最长连续活跃')} ` +
@@ -951,30 +929,29 @@ async function drawCard(save = false) {
     160,
     21,
     dim,
+    478,
   );
   for (const y of [186, 321]) {
-    for (let a = x + 12; a < 981; a += 8) rect(a, y, 4, 2, '#48747c');
+    for (let a = x + 12; a < 981; a += 8) rect(a, y, 4, 2, rule);
     for (const a of [x, 982]) rect(a, y - 2, 6, 6, mint);
   }
-  number(String(stats.days), x, 215);
-  number(fmt(stats.messages), 655, 215);
+  text(String(stats.days), x, 256, 42, cream, 134);
+  text(fmt(stats.messages), 655, 256, 42, cream, 164);
   if (webMode) {
-    const amount = importer.tokenAmount(stats.rawTokens);
-    const digits = amount.match(/^([0-9.,]+)([万亿萬億만억KMBT]?)$/);
-    if (digits) {
-      const width = number(digits[1], 831, 215, digits[2] ? 132 : 158);
-      text(digits[2], 832 + width, 256, 24, gold);
-    } else text(amount, 831, 255, 40, gold, 158);
-  } else if (stats.rawTokens === 0) text('—', 844, 251, 42, gold);
-  else number(String(tokenNumber), 844, 215);
-  if (!webMode) text(tokenUnit, 844 + String(tokenNumber).length * 30, 256, 24, gold);
-  text(t('活跃天数'), x, 294, 21, dim);
-  text(t('发送消息'), 655, 294, 21, dim);
+    text(importer.tokenAmount(stats.rawTokens), 831, 256, 42, gold, 160);
+  } else if (stats.rawTokens === 0) {
+    text('—', 844, 256, 42, gold, 148);
+  } else {
+    const width = text(String(tokenNumber), 844, 256, 42, gold, tokenUnit ? 120 : 148);
+    if (tokenUnit) text(tokenUnit, 846 + width, 256, 24, gold, 40);
+  }
+  text(t('活跃天数'), x, 294, 21, dim, 134);
+  text(t('发送消息'), 655, 294, 21, dim, 164);
   text(t('Token 用量（约）'), webMode ? 831 : 844, 294, 20, dim, 155);
   function line(key, label, detail, y, color = mint) {
     drawIcon(c, key, x, y - 16, 1.5, color);
     text(label, x + 30, y, 21, color, 103);
-    text(detail, x + 140, y, 21, cream, 336);
+    text(detail, x + 140, y, 21, cream, 338);
   }
   line(
     'map',
@@ -1001,6 +978,7 @@ async function drawCard(save = false) {
     421,
     19,
     dim,
+    338,
   );
   line(gems[choice], t('年度徽章'), badges[choice][1], achievement ? 456 : 475, badges[choice][3]);
   if (achievement)
@@ -1033,7 +1011,7 @@ async function drawCard(save = false) {
   if (save) {
     rect(0, 512, 1024, 64, '#071222');
     rect(0, 512, 1024, 1, '#38445b');
-    text(year + '.01.01 — ' + dateStamp.slice(5), 35, 551, 19, dim);
+    text(year + '.01.01 — ' + dateStamp.slice(5), 35, 551, 19, dim, 350);
     drawIcon(c, 'moon', 408, 535, 1.5, gold);
     text(
       stats.late
@@ -1043,8 +1021,9 @@ async function drawCard(save = false) {
       551,
       19,
       gold,
+      380,
     );
-    text(brand + ' ' + year, 842, 551, 19, mint);
+    text(brand + ' ' + year, 842, 551, 19, mint, 150);
     canvas.toBlob((blob) => {
       if (!blob) return;
       const link = document.createElement('a');

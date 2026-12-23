@@ -116,23 +116,6 @@
           </div>
         </div>
         <div id="inventory"></div>
-        <details class="locator" id="locator" open>
-          <summary data-copy="folderHelp">{{folderHelp}}</summary>
-          <button id="manual" aria-expanded="false" data-copy="manual">{{manual}}</button>
-          <div id="guide">
-            <p data-copy="instructions">{{instructions}}</p>
-            <div class="command">
-              <input id="command" readonly data-aria="command" aria-label="{{command}}" spellcheck="false" /><button
-                id="copy" data-copy="copy">{{copy}}</button>
-            </div>
-            <small data-copy="locatorPrivacy">{{locatorPrivacy}}</small>
-          </div>
-          <div id="paths" hidden>
-            <p id="shortcut"></p>
-            <code id="locations"></code>
-            <small data-copy="paths">{{paths}}</small>
-          </div>
-        </details>
         <button id="drop" type="button">
           <svg id="folder" aria-hidden="true" viewBox="0 0 40 31" shape-rendering="crispEdges">
             <path fill="#9d5245" d="M2 3h13v2h4v2h16v2h2v19h-2v2H2z" />
@@ -156,6 +139,23 @@
           ><span id="summary" role="status" data-copy="supported">{{supported}}</span>
         </div>
         <p id="notice" role="status"></p>
+        <details class="locator" id="locator">
+          <summary data-copy="folderHelp">{{folderHelp}}</summary>
+          <button id="manual" aria-expanded="false" data-copy="manual">{{manual}}</button>
+          <div id="guide">
+            <p data-copy="instructions">{{instructions}}</p>
+            <div class="command">
+              <input id="command" readonly data-aria="command" aria-label="{{command}}" spellcheck="false" /><button
+                id="copy" data-copy="copy">{{copy}}</button>
+            </div>
+            <small data-copy="locatorPrivacy">{{locatorPrivacy}}</small>
+          </div>
+          <div id="paths" hidden>
+            <p id="shortcut"></p>
+            <code id="locations"></code>
+            <small data-copy="paths">{{paths}}</small>
+          </div>
+        </details>
         <small data-copy="saved">{{saved}}</small>
         <div class="row bottom">
           <span class="local"></span><button class="primary" id="scan" disabled data-copy="scan">{{scan}}</button>

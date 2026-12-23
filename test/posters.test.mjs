@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { cast } from '../service/companions.js';
+import { fitPixelText } from '../service/pixels.js';
 import { setLanguage } from '../web/i18n.mjs';
 import {
   defaultFormat,
@@ -363,7 +364,9 @@ test('original 3 landscape layouts and live stage rendering remain intact', () =
   assert.equal(liveCanvas.height, 960);
 
   const mobileCanvas = new FakeElement('canvas');
-  drawPoster(mobileCanvas, makeArt(), 'A', { live: true, mobile: true });
+  const mobileArt = makeArt();
+  drawPoster(mobileCanvas, mobileArt, 'A', { live: true, mobile: true });
+  assert.equal(mobileArt.heroCalls[0].x, mobileCanvas.width / 2);
   assert.equal(mobileCanvas.width, 1024);
   assert.equal(mobileCanvas.height, 1180);
 });
@@ -594,4 +597,28 @@ test('each standalone format names the AI recap and only the imported platforms 
       }
     }
   }
+});
+
+test('long poster titles fit their slot by font size without horizontal distortion', () => {
+  env = installDom();
+  const title = 'The Midnight Workshop Project Architect';
+  for (const [style, limit] of [['A', 225], ['B', 505], ['C', 380]]) {
+    const canvas = new FakeElement('canvas');
+    drawPoster(canvas, makeArt({ title }), style);
+    const ctx = canvas.getContext('2d');
+    const rendered = ctx.texts.find((entry) => entry.value === title);
+    assert.ok(rendered, style);
+    ctx.font = rendered.font;
+    const width = ctx.measureText(title).width;
+    assert.ok(width <= limit, style + ' must fit without cropping');
+    assert.equal(rendered.max, undefined, style + ' must not squeeze letters');
+  }
+});
+
+test('extreme names elide at the minimum size and preserve complete emoji code points', () => {
+  const ctx = createContext({});
+  const fitted = fitPixelText(ctx, '🌟'.repeat(100), 22, 95);
+  assert.equal(fitted.size, 8);
+  assert.match(fitted.text, /^🌟+…$/u);
+  assert.ok(fitted.width <= 95);
 });

@@ -188,3 +188,36 @@ export function ambient(c, t, { page, power, project, choice, opened }) {
     for (let i = 0; i < 4; i++) twinkle(18 + i * 11, 15 + (i % 2) * 14, t / 549 + i, '#f3fbff');
   }
 }
+
+// Fit the font itself so canvas never stretches individual pixel columns.
+// For unusually long user-provided names keep a readable minimum and elide the tail.
+export function fitPixelText(ctx, value, size, max) {
+  let text = String(value);
+  function measure() {
+    ctx.font = size + 'px "Fusion Pixel", monospace';
+    return ctx.measureText(text).width;
+  }
+  let width = measure();
+  if (width > max) {
+    const min = Math.min(size, 8);
+    size = Math.max(min, Math.floor(size * max / width));
+    width = measure();
+    while (width > max && size > min) {
+      size--;
+      width = measure();
+    }
+    if (width > max) {
+      const points = Array.from(text);
+      let low = 0, high = points.length;
+      while (low < high) {
+        const mid = Math.ceil((low + high) / 2);
+        text = points.slice(0, mid).join('') + '…';
+        if (measure() <= max) low = mid;
+        else high = mid - 1;
+      }
+      text = points.slice(0, low).join('') + '…';
+      width = measure();
+    }
+  }
+  return { text, size, width };
+}

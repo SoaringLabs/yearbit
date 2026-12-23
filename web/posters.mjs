@@ -1,5 +1,5 @@
 import { t } from './i18n.mjs';
-import { drawIcon } from '../pixels.js';
+import { drawIcon, fitPixelText } from '../pixels.js';
 import { defaultFormat, defaultLayout, formats, layouts, posterFilename } from './settlement.mjs';
 import { worlds } from './worlds.mjs';
 
@@ -46,25 +46,23 @@ function pens(ctx, canvasWidth = 1024, canvasHeight = 1200) {
   }
   function measure(value, size, max = canvasWidth - 34) {
     ctx.save();
-    ctx.font = size + 'px "Fusion Pixel", monospace';
-    const width = Math.min(max, ctx.measureText(value).width);
+    const { width } = fitPixelText(ctx, value, size, max);
     ctx.restore();
-    return width;
+    return Math.min(max, width);
   }
   function text(value, x, y, size, color = cream, align = 'left', max = 990, outline = 0) {
     ctx.save();
-    ctx.font = size + 'px "Fusion Pixel", monospace';
+    const { text: str, size: fitted, width } = fitPixelText(ctx, value, size, max);
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
     if (outline) {
       ctx.lineJoin = 'round';
-      ctx.lineWidth = outline;
+      ctx.lineWidth = Math.max(1, outline * (fitted / size));
       ctx.strokeStyle = '#090e2d';
-      ctx.strokeText(value, x, y, max);
+      ctx.strokeText(str, x, y);
     }
     ctx.fillStyle = color;
-    ctx.fillText(value, x, y, max);
-    const width = Math.min(max, ctx.measureText(value).width);
+    ctx.fillText(str, x, y);
     ctx.restore();
     return width;
   }
@@ -219,20 +217,37 @@ function panorama(p, data, hero, height, mobile) {
     text(data.heading, 512, 76 * scale + dy, 46 * scale, color, 'center', 900, dy ? 7 : 3);
   const world = data.level + '  ' + data.name;
   const font = 20 * scale;
-  const left = p.measure(world, font, 225 * scale),
-    right = p.measure(data.title, font, 225 * scale);
+  const maxSide = 225 * scale;
+  const left = p.measure(world, font, maxSide),
+    right = p.measure(data.title, font, maxSide);
   const width = left + right + 70 * scale;
   const edge = 512 - width / 2;
   box(edge, 111 * scale, width, 34 * scale, '#070e31dd');
-  text(world, edge + 20 * scale, 128 * scale, font, gold, 'left', left);
+  text(world, edge + 20 * scale, 128 * scale, font, gold, 'left', maxSide);
   rect(edge + left + 34 * scale, 121 * scale, 2 * scale, 14 * scale, '#8c92a8');
-  text(data.title, edge + left + 50 * scale, 128 * scale, font, cream, 'left', right);
-  const x = mobile ? 286 : 147,
+  text(data.title, edge + left + 50 * scale, 128 * scale, font, cream, 'left', maxSide);
+  const x = mobile ? 512 : 136,
     floor = mobile ? 654 : height - 42;
-  hero(x, floor, mobile ? 302 : 164);
-  box(x - 55 * scale, floor + 6, 110 * scale, 24 * scale, '#06112be8');
-  icon('gem', x - 47 * scale, floor + 6 + 6 * scale, 12 * scale, mint);
-  text(data.companion, x + 7 * scale, floor + 6 + 12 * scale, 15 * scale, cream, 'center');
+  hero(x, floor, mobile ? 342 : 184);
+  const compIcon = 12 * scale,
+    compGap = 6 * scale,
+    compMax = mobile ? 220 : 140;
+  const compW = p.measure(data.companion, 15 * scale, compMax);
+  const pillW = Math.max(
+    110 * scale,
+    Math.min(mobile ? 320 : 178, Math.ceil(compW + compIcon + compGap) + 22 * scale),
+  );
+  box(x - pillW / 2, floor + 6, pillW, 24 * scale, '#06112be8');
+  const drawnCompW = text(
+    data.companion,
+    x + (compIcon + compGap) / 2,
+    floor + 6 + 12 * scale,
+    15 * scale,
+    cream,
+    'center',
+    compMax,
+  );
+  icon('gem', x - (compIcon + compGap + drawnCompW) / 2, floor + 6 + 6 * scale, compIcon, mint);
 }
 
 function statistics(p, data, height, mobile) {
@@ -240,7 +255,7 @@ function statistics(p, data, height, mobile) {
   const x = mobile ? 24 : 244,
     w = mobile ? 976 : 756,
     y = mobile ? 890 : height - 80;
-  box(x, y, w, mobile ? 265 : 66, '#06112bee', '#537798', 6);
+  box(x, y, w, mobile ? 265 : 66, '#06112bd9', '#425a7d', 6);
   const cols = mobile ? 2 : 4,
     width = w / cols;
   data.metrics.forEach(({ label, value, icon: key }, i) => {
@@ -278,11 +293,12 @@ function dossier(p, data, hero) {
   text(data.level + ' ' + data.name, 24, 77, 36, cream, 'left', 395, 5);
   for (let i = 0; i < worlds.length; i++)
     rect(27 + i * 28, 107, 24, 5, i < data.rank ? gold : '#344972');
-  hero(218, 493, 341);
+  hero(218, 493, 318);
   box(36, 508, 370, 46, '#081938ed', '#607fa9');
-  icon('gem', 73, 523, 17, mint);
-  text(t('随行搭档'), 101, 531, 19, ice);
-  text(data.companion, 222, 531, 26, cream, 'left', 205);
+  icon('gem', 54, 523, 17, mint);
+  const compLabelW = text(t('随行搭档'), 80, 531, 19, ice, 'left', 100);
+  const compX = Math.max(176, Math.round(80 + compLabelW + 16));
+  text(data.companion, compX, 531, 26, cream, 'left', 394 - compX);
   box(444, 20, 560, 536, '#0b1a3afa', '#84a3d5');
   rect(450, 26, 548, 524, '#14284c');
   rect(452, 28, 544, 520, '#0b1936');
@@ -296,24 +312,20 @@ function dossier(p, data, hero) {
       y = 165 + Math.floor(i / 2) * 122;
     box(x, y, 245, 108, '#06132e', '#334e78', 3);
     icon(key, x + 17, y + 18, 17, tones[i]);
-    text(label, x + 43, y + 27, 18, ice);
+    text(label, x + 43, y + 27, 18, ice, 'left', 188);
     text(value, x + 17, y + 73, 36, i < 2 ? cream : tones[i], 'left', 214);
   });
-  text(t('年度荣誉'), 471, 427, 17, ice);
-  rect(566, 426, 410, 1, '#466895');
+  const honorHeaderW = text(t('年度荣誉'), 471, 427, 17, ice, 'left', 220);
+  const ruleX = Math.round(471 + honorHeaderW + 14);
+  rect(ruleX, 426, 976 - ruleX, 1, '#466895');
   data.honors.forEach(({ label, name, icon: key, color }, i) => {
     const x = 471 + i * 260;
-    box(
-      x,
-      452,
-      data.honors.length === 1 ? 505 : 245,
-      78,
-      i ? '#171437' : '#0a263d',
-      i ? '#7863a5' : '#41827f',
-    );
+    const w = data.honors.length === 1 ? 505 : 245;
+    box(x, 452, w, 78, i ? '#171437' : '#0a263d', i ? '#7863a5' : '#41827f');
     p.stamp(key, color, x + 9, 461, 60, i === 1);
-    text(label, x + 74, 475, 16, color);
-    text(name, x + 74, 504, 22, cream, 'left', 161);
+    const maxW = w - 84;
+    text(label, x + 74, 475, 16, color, 'left', maxW);
+    text(name, x + 74, 504, 22, cream, 'left', maxW);
   });
 }
 
@@ -351,14 +363,19 @@ function souvenir(p, data, hero) {
   });
   data.honors.forEach(({ label, name, icon: key, color }, i) => {
     const x = 35 + i * 204;
-    box(x, 480, 194, 62, '#06112bf2', i ? '#ce9a4c' : '#68a8a5', 3);
+    const w = data.honors.length === 1 ? 398 : 194;
+    box(x, 480, w, 62, '#06112bf2', i ? '#ce9a4c' : '#68a8a5', 3);
     p.stamp(key, color, x + 4, 485, 52, i === 1);
-    text(label, x + 60, 497, 14, ice);
-    text(name, x + 60, 523, 20, color, 'left', 128);
+    const maxW = w - 66;
+    text(label, x + 60, 497, 14, ice, 'left', maxW);
+    text(name, x + 60, 523, 20, color, 'left', maxW);
   });
   hero(531, 548, 157);
-  box(472, 349, 118, 27, '#07122bea', '#76bfc9');
-  text(data.companion, 531, 363, 17, cream, 'center', 110);
+  const compMax = 156;
+  const compW = p.measure(data.companion, 17, compMax);
+  const pillW = Math.max(118, Math.ceil(compW) + 24);
+  box(531 - pillW / 2, 349, pillW, 27, '#07122bea', '#76bfc9');
+  text(data.companion, 531, 363, 17, cream, 'center', compMax);
   for (let y = 380; y < 391; y += 5) rect(530, y, 2, 3, mint);
 }
 
@@ -581,8 +598,8 @@ export function drawPoster(
         const x = 244 + i * 384;
         p.box(x, 422, 372, 64, '#06112bef', i ? '#ce9a4c' : '#68a8a5');
         p.stamp(icon, color, x + 12, 427, 54, i === 1);
-        p.text(label, x + 82, 454, 18, ice);
-        p.text(name, x + 170, 454, 25, color, 'left', 188);
+        p.text(label, x + 76, 440, 15, ice, 'left', 284);
+        p.text(name, x + 76, 466, 24, color, 'left', 284);
       });
       statistics(p, data, height, mobile);
     }

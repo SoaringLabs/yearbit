@@ -67,3 +67,14 @@ test('only known public URLs are rendered, HEAD and redirects preserve semantics
   assert.equal(head.status, 200);
   assert.equal(await head.text(), '');
 });
+
+test('import starts with folder selection and keeps optional locator instructions collapsed', async () => {
+  for (const path of Object.values(paths)) {
+    const html = await get(path).text();
+    const locator = html.match(/<details[^>]*id="locator"[^>]*>/);
+    assert.ok(locator);
+    assert.doesNotMatch(locator[0], /\bopen\b/);
+    assert.ok(html.indexOf('id="drop"') >= 0 && html.indexOf('id="drop"') < locator.index);
+    assert.match(html.slice(locator.index).split('</details>')[0], /id="command"/);
+  }
+});

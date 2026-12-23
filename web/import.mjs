@@ -136,7 +136,7 @@ function update() {
       ` ${unitLabel('个文件 ·', records.length)} ` +
       size(bytes);
   $('scan').disabled = empty;
-  $('locator').open = empty;
+  if (!empty) $('locator').open = false;
   $('drag-label').textContent = empty ? t('拖入存档文件夹，或点击选择') : t('继续添加存档');
   $('drag-hint').textContent = empty
     ? t('Codex 和 Claude Code 可以一起拖入，也可以分次添加')
@@ -250,6 +250,8 @@ function dismiss(enter = false) {
 }
 $('dismiss').onclick = () => dismiss();
 dialog.oncancel = (e) => {
+  // File inputs also bubble cancel when the native picker is dismissed.
+  if (e.target !== dialog) return;
   e.preventDefault();
   if (!$('reading').hidden && $('enter').hidden) reset();
   else dismiss();

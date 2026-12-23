@@ -114,7 +114,8 @@ function honors(state, data) {
     item.style.setProperty('--tone', honor.color);
     item.innerHTML =
       '<span class="honor-name"><strong></strong><small></small></span><span class="evidence-line"></span>';
-    item.querySelector('small').textContent = honor.label;
+    item.querySelector('small').textContent =
+      action === 'achievement' ? t('成就图鉴') : honor.label;
     item.querySelector('strong').textContent = honor.name;
     item.querySelector('.evidence-line').textContent = caption;
     item.prepend(medal(honor.icon, honor.color, action === 'achievement'));
@@ -219,7 +220,7 @@ export function showWorld(scene, state) {
       scene.classList.add('illuminated');
       // Animate only the live counters. The poster always reads the final values.
       if (animate) {
-        const start = performance.now() + 550;
+        const start = performance.now() + 1250;
         let last = -1;
         function count(now) {
           const step = Math.min(12, Math.floor((now - start) / 50));
@@ -370,7 +371,7 @@ export function chooseAchievement({ earned, achievement, achievementProgress, st
     select(id);
   }
   hide.onclick = () => equip(null);
-  function entry({ id, unlocked, ratio, detail }) {
+  function entry({ id, unlocked, ratio, detail, caption }) {
     const [name, condition, symbol] = achievements[id];
     const active = id === achievement && unlocked;
     const item = document.createElement(unlocked ? 'button' : 'article');
@@ -392,7 +393,12 @@ export function chooseAchievement({ earned, achievement, achievementProgress, st
       icon(!unlocked ? 'lock' : active ? 'crown' : 'check') + label;
     item.querySelector('.condition').textContent = condition;
     item.querySelector('.entry-title').prepend(medal(symbol, '#ffdb82'));
-    if (detail && earned) {
+    if (unlocked && caption && detail) {
+      const record = document.createElement('div');
+      record.className = 'count-line';
+      record.textContent = caption;
+      item.append(record);
+    } else if (detail && earned && !unlocked) {
       const line = document.createElement('div');
       line.className = 'count-line';
       const meter = document.createElement('progress');
