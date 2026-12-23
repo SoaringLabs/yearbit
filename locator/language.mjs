@@ -4,9 +4,9 @@ const translations = {
     'Sessions + archives (select both)',
     '会話と保管分を同時選択',
     '대화 + 보관함 동시 선택',
-    '會話 + 歸檔（同時選中）',
+    '對話 + 歸檔（同時選取）',
   ],
-  会话: ['Sessions', '会話', '대화', '會話'],
+  会话: ['Sessions', '会話', '대화', '對話'],
   归档: ['Archives', '保管分', '보관함', '歸檔'],
   项目: ['Projects', 'プロジェクト', '프로젝트', '專案'],
   '↑ ↓ 或输入编号选择   Enter 定位   Q 退出': [
@@ -46,13 +46,13 @@ const translations = {
     'Local folder search only. No chat content read or uploaded.',
     '端末内のフォルダだけを検索。会話本文の読み取りや送信はありません。',
     '로컬 폴더만 찾아요. 대화 내용을 읽거나 전송하지 않아요.',
-    '只在本機查詢目錄，不讀取對話正文，不上傳。',
+    '只在本機尋找資料夾，不讀取對話正文，不上傳。',
   ],
   当前终端可用的命令: [
     'Available commands',
     '利用可能なコマンド',
     '사용 가능한 명령',
-    '當前終端可用的命令',
+    '目前終端機可用的指令',
   ],
   '未检测到，仍可使用本地存档': [
     'None detected. Local archives still work.',
@@ -76,7 +76,7 @@ const translations = {
     'Codex archives are separate. Import sessions and archives individually.',
     'Codex の保管分は別の場所にあります。会話と別々に読み込めます。',
     'Codex 보관함은 별도 폴더에 있어요. 대화와 따로 가져올 수 있어요.',
-    '提示：Codex 歸檔單獨存放，可分別匯入會話和歸檔。',
+    '提示：Codex 歸檔單獨存放，可分別匯入對話和歸檔。',
   ],
   '无法自动打开，请手动选择': [
     'Could not open. Select manually',
@@ -89,7 +89,7 @@ const translations = {
     'Asked Finder to select sessions and archived_sessions. Drag both into the page.',
     'Finder に sessions と archived_sessions の同時選択を依頼しました。両方をページへドラッグできます。',
     'Finder에 sessions와 archived_sessions 선택을 요청했어요. 둘 다 웹페이지로 드래그하세요.',
-    '已請求 Finder 同時選中 sessions 和 archived_sessions，可一起拖入支援多目錄匯入的網頁。',
+    '已請求 Finder 同時選取 sessions 和 archived_sessions，可一起拖入支援多目錄匯入的網頁。',
   ],
   '请将 {0} 拖入网页导入区。': [
     'Drag {0} into the import area on the page.',
@@ -97,10 +97,10 @@ const translations = {
     '{0} 폴더를 웹페이지로 드래그하세요.',
     '請將 {0} 拖入網頁匯入區。',
   ],
-  进程线索: ['Running app', '実行中のアプリ', '실행 중인 앱', '程序線索'],
+  进程线索: ['Running app', '実行中のアプリ', '실행 중인 앱', '執行中的程式'],
   指定目录: ['Custom folder', '指定フォルダ', '지정 폴더', '指定目錄'],
   默认目录: ['Default folder', '標準フォルダ', '기본 폴더', '預設目錄'],
-  无法访问: ['Cannot access', 'アクセス不可', '접근 불가', '無法訪問'],
+  无法访问: ['Cannot access', 'アクセス不可', '접근 불가', '無法存取'],
   部分文件或目录无法读取: [
     'Some files or folders could not be read',
     '一部のファイルやフォルダが読めません',

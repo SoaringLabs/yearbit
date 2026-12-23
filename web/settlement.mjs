@@ -1,4 +1,4 @@
-import { t, onLanguageChange } from './i18n.mjs';
+import { comma, t, onLanguageChange } from './i18n.mjs';
 import { worlds, tokenAmount } from './worlds.mjs';
 import { achievements } from './achievements.mjs';
 
@@ -80,7 +80,7 @@ export function settlement({
     companion,
     ...metrics.map((m) => m.label + ' ' + m.value),
     ...honors.map((h) => h.label + ' ' + h.name),
-  ].join('，');
+  ].join(comma());
   return {
     heading,
     brand,

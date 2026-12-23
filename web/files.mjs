@@ -49,7 +49,7 @@ export async function dropFiles(transfer, signal, count) {
   const entries = items.map((item) => item.webkitGetAsEntry?.());
   if (!entries.length || !entries.every(Boolean)) {
     const files = selection(transfer.files);
-    if (!files.length) throw Error(t('浏览器无法读取拖入的目录，请点击「选择文件夹」。'));
+    if (!files.length) throw Error(t('浏览器无法读取拖入的文件夹。请点击上方区域选择文件夹。'));
     return files;
   }
   const records = [];

@@ -88,7 +88,7 @@ onLanguageChange(() => {
       t('单次会话最多'),
     ],
     saga: [
-      t('洗耳恭听'),
+      t('未完待续'),
       t('同一段会话从头到尾跨越至少 30 个日历日'),
       'hourglass',
       30,
@@ -177,7 +177,7 @@ export function progressFor(id, values, stats) {
     return {
       ratio,
       caption,
-      detail: fmt(total) + (focus ? ` ${unitLabel('条消息', total)}` : ' Token') + ' · ' + caption,
+      detail: fmt(total) + ' ' + unitLabel(focus ? '条消息' : 'Token', total) + ' · ' + caption,
     };
   }
   return {

@@ -715,6 +715,18 @@
     padding: 1cqw 3cqw;
     font-size: 3.5cqw;
   }
+  /* Keep chapter actions in one row. Let long labels wrap inside the button. */
+  #scene:is(.footprints, .factory, .map, .vault) ~ #bar {
+    flex-wrap: nowrap;
+    gap: 2cqw;
+  }
+  #scene:is(.footprints, .factory, .map, .vault) ~ #bar .keys:first-child {
+    flex: none;
+  }
+  #scene:not(.intro) ~ #bar .keys {
+    min-width: 0;
+    gap: 1.5cqw;
+  }
   #scene:not(.intro) ~ #bar .dim,
   #scene:not(.intro) ~ #bar .go {
     font-size: 3.45cqw;
@@ -732,6 +744,7 @@
   }
   #scene:not(.intro) ~ #bar button {
     min-height: 7cqw;
+    text-wrap: balance;
   }
   #scene:not(.intro) .eyebrow {
     font-size: 3cqw;
@@ -769,6 +782,9 @@
   .journal .memory {
     font-size: 3.45cqw;
   }
+  .storyline.journal .leaf {
+    height: 27cqw;
+  }
   .journal .diary-tools button {
     min-height: 9cqw;
   }
@@ -790,6 +806,9 @@
   .rhythm .timeTitle {
     top: 3.8cqw;
   }
+  .rhythm .timeTitle h2 {
+    font-size: 4.2cqw;
+  }
   .rhythm .art {
     height: 88cqw;
   }
@@ -801,10 +820,10 @@
   #hours {
     --axis: 5.8cqw;
     --tip: 21cqw;
-    top: 26cqw;
+    top: 29cqw;
     width: 92%;
     left: 4%;
-    height: 26cqw;
+    height: 23cqw;
   }
   .hour-tip {
     font-size: 3.3cqw;

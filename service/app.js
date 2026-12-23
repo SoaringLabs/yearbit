@@ -3,7 +3,7 @@ import { unitLabel, t, locale, monthLabel } from '../web/i18n.mjs';
 import { ambient, icon, gems, drawIcon, fitPixelText, chest, chapter } from './pixels.js';
 import { mountIntro, speaker } from './intro.js';
 import { openDiary } from './diary.js';
-import { openHours, periodOf } from './hours.js';
+import { openHours, periodOf, hourLabel } from './hours.js';
 let closeIntro, timeKey;
 const webMode = document.body.hasAttribute('data-import');
 const importer = webMode ? await import('./web/import.mjs') : null;
@@ -146,7 +146,7 @@ function nav(label = t('继续'), skip = true) {
     page === 0
       ? vol + action('start', `<kbd>ENTER</kbd> ${t('开始')}`)
       : (skip
-          ? action('skip', icon('skip') + (page === 2 ? t('点亮全镇') : t('充满核心')), 'dim')
+          ? action('skip', icon('skip') + (page === 2 ? t('点亮全镇') : t('充满能量')), 'dim')
           : '') + action('step', '<i aria-hidden="true"></i>' + label, 'go');
   if (webMode && page === 5) {
     bar.innerHTML = revealed
@@ -512,10 +512,13 @@ function clockView() {
     art('rooms', 2) +
     '<div class="center timeTitle">' +
     chapter(1, t('时间足迹')) +
-    `<h2>${t('跨过')} <em>` +
-    fmt(stats.midnights) +
-    ` ${unitLabel('次', stats.midnights)}</em> ${t('午夜，最忙的是')}` +
-    periodOf(stats.peakHour) +
+    '<h2>' +
+    unitLabel(
+      '跨过 {0} 次午夜，最忙的是{1}',
+      stats.midnights,
+      '<em>' + fmt(stats.midnights) + '</em>',
+      periodOf(stats.peakHour),
+    ) +
     '</h2></div>' +
     `<div id="hours"><div class="hour-plot" role="group" aria-label="${t('每小时发送的消息，左右键切换')}"></div>` +
     '<div class="hour-tip" aria-hidden="true"></div><div class="periods" aria-hidden="true"></div></div>' +
@@ -567,7 +570,7 @@ function visit(i) {
     motion ? 450 : 0,
   );
   spark(80 + i * 160, 157, 20);
-  nav(i === projects.length - 1 ? t('进入协作车间') : t('下一站'), i < projects.length - 1);
+  nav(i === projects.length - 1 ? t('进入协作工坊') : t('下一站'), i < projects.length - 1);
 }
 function workshop() {
   power = 0;
@@ -586,7 +589,7 @@ function charge(n) {
   const [title, sub] =
     insight ||
     [
-      [t('你的 AI 搭档'), t('点击核心，启动你和 {0} 的协作车间。', source)],
+      [t('你的 AI 搭档'), t('点击核心，启动你和 {0} 的协作工坊。', source)],
       [
         `${t('你发出了')} <em>` +
           fmt(stats.messages) +
@@ -596,16 +599,18 @@ function charge(n) {
           ` ${unitLabel('个有你发言的会话中。', stats.threads)}`,
       ],
       [
-        (source === 'AI' ? `${t('总共记录了')} ` : source + ` ${t('记录了')} `) +
-          '<em>' +
-          fmt(stats.commands) +
-          `</em> ${unitLabel('条命令', stats.commands)}`,
+        source === 'AI'
+          ? unitLabel('总共记录了 {0} 条命令', stats.commands, '<em>' + fmt(stats.commands) + '</em>')
+          : unitLabel(
+              '{0} 记录了 {1} 条命令',
+              stats.commands,
+              escapeText(source),
+              '<em>' + fmt(stats.commands) + '</em>',
+            ),
         (source === 'Codex'
-          ? `${t('其中')} ` + fmt(stats.nonzero) + ` ${t('次返回非零退出码。')}`
+          ? t('其中 {0} 次返回非零退出码。', fmt(stats.nonzero))
           : t('按终端工具调用统计。')) +
-          `${t('以 git status 开头的有')} ` +
-          fmt(stats.gitStatus) +
-          ` ${unitLabel('次。', stats.gitStatus)}`,
+          t('有 {0} 条命令以 git status 开头。', fmt(stats.gitStatus)),
       ],
       [
         stats.rawTokens === 0
@@ -615,23 +620,21 @@ function charge(n) {
               ? escapeText(importer.tokenAmount(stats.rawTokens))
               : fmt(tokenNumber) + ' ' + tokenUnit) +
             '</em> ' +
-            (locale === 'en' ? 'tokens' : 'Token'),
+            unitLabel('Token', stats.rawTokens),
         stats.rawTokens === 0
           ? t('本次只根据可读取的消息生成报告。')
-          : `${t('其中约')} ` +
-            escapeText(fmt(cachedNumber)) +
-            ' ' +
-            cachedUnit +
-            `${t('是缓存输入。子代理用量占总量的')} ` +
-            fmt(stats.subagentPercent) +
-            (locale === 'en' || locale === 'ko' ? '%.' : '%。'),
+          : t(
+              '其中约 {0} 是缓存输入。子代理用量占总量的 {1}%。',
+              escapeText(fmt(cachedNumber) + cachedUnit),
+              fmt(stats.subagentPercent),
+            ),
       ],
     ][n];
-  const nextLabel = [t('点亮核心'), t('看看协作方式'), t('充满核心'), t('寻找年度成就')][level];
+  const nextLabel = [t('点亮核心'), t('看看协作方式'), t('充满能量'), t('寻找年度成就')][level];
   $('.core').setAttribute('aria-label', nextLabel);
   $('.factory .art').style.filter = 'brightness(' + [0.62, 0.76, 0.89, 1][level] + ')';
   $('.charge').innerHTML =
-    chapter(3, t('协作车间')) +
+    chapter(3, t('协作工坊')) +
     '<h2>' +
     title +
     '</h2><p>' +
@@ -765,7 +768,7 @@ function reveal(immediate) {
       'bolt',
       t('协作伙伴'),
       stats.rawTokens === 0
-        ? `${t('共')} ` + fmt(stats.threads) + ` ${t('段会话')}`
+        ? `${t('共')} ` + fmt(stats.threads) + ` ${unitLabel('段会话', stats.threads)}`
         : `${t('子代理占 Token 总量的')} ` + fmt(stats.subagentPercent) + '%',
     ],
     [gems[choice], t('佩戴徽章'), badges[choice][1]],
@@ -948,10 +951,15 @@ async function drawCard(save = false) {
   text(t('活跃天数'), x, 294, 21, dim, 134);
   text(t('发送消息'), 655, 294, 21, dim, 164);
   text(t('Token 用量（约）'), webMode ? 831 : 844, 294, 20, dim, 155);
+  // Give longer translations room without shifting individual rows out of alignment.
+  const labels = [t('主力项目'), t('单日高峰'), t('年度徽章'), t('隐藏成就')];
+  const labelWidth = Math.max(103, ...labels.map((label) => fitPixelText(c, label, 21, 152).width));
+  const detailX = x + 37 + labelWidth;
+  const detailWidth = x + 478 - detailX;
   function line(key, label, detail, y, color = mint) {
     drawIcon(c, key, x, y - 16, 1.5, color);
-    text(label, x + 30, y, 21, color, 103);
-    text(detail, x + 140, y, 21, cream, 338);
+    text(label, x + 30, y, 21, color, labelWidth);
+    text(detail, detailX, y, 21, cream, detailWidth);
   }
   line(
     'map',
@@ -974,11 +982,11 @@ async function drawCard(save = false) {
           ? t('项目 A')
           : t('项目 B')
         : stats.peakProject),
-    x + 140,
+    detailX,
     421,
     19,
     dim,
-    338,
+    detailWidth,
   );
   line(gems[choice], t('年度徽章'), badges[choice][1], achievement ? 456 : 475, badges[choice][3]);
   if (achievement)
@@ -1016,7 +1024,7 @@ async function drawCard(save = false) {
     text(
       stats.late
         ? `${t('深夜最晚记录')}  ` + stats.late
-        : `${t('最高峰')}  ` + stats.peakHour + ` ${t('点')}`,
+        : `${t('最高峰')} ` + hourLabel(stats.peakHour),
       441,
       551,
       19,

@@ -1,4 +1,4 @@
-import { t } from './i18n.mjs';
+import { comma, t } from './i18n.mjs';
 import { drawIcon, fitPixelText } from '../pixels.js';
 import { defaultFormat, defaultLayout, formats, layouts, posterFilename } from './settlement.mjs';
 import { worlds } from './worlds.mjs';
@@ -44,11 +44,17 @@ function pens(ctx, canvasWidth = 1024, canvasHeight = 1200) {
     }
     ctx.restore();
   }
-  function measure(value, size, max = canvasWidth - 34) {
+  function fit(value, size, max = canvasWidth - 34) {
     ctx.save();
-    const { width } = fitPixelText(ctx, value, size, max);
+    const result = fitPixelText(ctx, value, size, max);
     ctx.restore();
-    return Math.min(max, width);
+    return result;
+  }
+  function measure(value, size, max = canvasWidth - 34) {
+    return Math.min(max, fit(value, size, max).width);
+  }
+  function honorSize(honors, size, max) {
+    return Math.min(size, ...honors.map(({ name }) => fit(name, size, max).size));
   }
   function text(value, x, y, size, color = cream, align = 'left', max = 990, outline = 0) {
     ctx.save();
@@ -80,7 +86,7 @@ function pens(ctx, canvasWidth = 1024, canvasHeight = 1200) {
     ctx.drawImage(medal(key, color, ribbon), x, y, size, size);
     ctx.restore();
   }
-  return { rect, box, measure, text, shade, icon, stamp };
+  return { rect, box, measure, honorSize, text, shade, icon, stamp };
 }
 
 // Paint the sprite on an integer grid first, so even a scaled poster has crisp edges.
@@ -318,14 +324,16 @@ function dossier(p, data, hero) {
   const honorHeaderW = text(t('年度荣誉'), 471, 427, 17, ice, 'left', 220);
   const ruleX = Math.round(471 + honorHeaderW + 14);
   rect(ruleX, 426, 976 - ruleX, 1, '#466895');
+  const honorWidth = data.honors.length === 1 ? 505 : 245;
+  const nameSize = p.honorSize(data.honors, 22, honorWidth - 84);
   data.honors.forEach(({ label, name, icon: key, color }, i) => {
     const x = 471 + i * 260;
-    const w = data.honors.length === 1 ? 505 : 245;
+    const w = honorWidth;
     box(x, 452, w, 78, i ? '#171437' : '#0a263d', i ? '#7863a5' : '#41827f');
     p.stamp(key, color, x + 9, 461, 60, i === 1);
     const maxW = w - 84;
     text(label, x + 74, 475, 16, color, 'left', maxW);
-    text(name, x + 74, 504, 22, cream, 'left', maxW);
+    text(name, x + 74, 504, nameSize, cream, 'left', maxW);
   });
 }
 
@@ -361,14 +369,16 @@ function souvenir(p, data, hero) {
     text(data.metrics[index].value, x, 421, 29, index === 3 ? lilac : cream, 'left', 123, 3);
     text(data.metrics[index].label, x, 455, 17, ice, 'left', 122, 3);
   });
+  const honorWidth = data.honors.length === 1 ? 398 : 194;
+  const nameSize = p.honorSize(data.honors, 20, honorWidth - 66);
   data.honors.forEach(({ label, name, icon: key, color }, i) => {
     const x = 35 + i * 204;
-    const w = data.honors.length === 1 ? 398 : 194;
+    const w = honorWidth;
     box(x, 480, w, 62, '#06112bf2', i ? '#ce9a4c' : '#68a8a5', 3);
     p.stamp(key, color, x + 4, 485, 52, i === 1);
     const maxW = w - 66;
     text(label, x + 60, 497, 14, ice, 'left', maxW);
-    text(name, x + 60, 523, 20, color, 'left', maxW);
+    text(name, x + 60, 523, nameSize, color, 'left', maxW);
   });
   hero(531, 548, 157);
   const compMax = 156;
@@ -562,7 +572,7 @@ export function drawPoster(
     const { width, height, title } = formats.portrait;
     canvas.width = width;
     canvas.height = height;
-    canvas.setAttribute('aria-label', title + '，' + data.description);
+    canvas.setAttribute('aria-label', title + comma() + data.description);
     const ctx = canvas.getContext('2d');
     const p = pens(ctx, width, height);
     const sceneHeight = 760;
@@ -575,7 +585,7 @@ export function drawPoster(
   const height = mobile ? 1180 : live ? 512 : 576;
   canvas.width = mobile ? 1024 : 1920;
   canvas.height = mobile ? 1180 : live ? 960 : 1080;
-  canvas.setAttribute('aria-label', layouts[style] + '，' + data.description);
+  canvas.setAttribute('aria-label', layouts[style] + comma() + data.description);
   const ctx = canvas.getContext('2d');
   ctx.scale(canvas.width / 1024, canvas.height / height);
   const p = pens(ctx);

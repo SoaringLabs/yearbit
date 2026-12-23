@@ -185,7 +185,7 @@ export function showWorld(scene, state) {
     ? t('这一年，你和 AI 共同消耗了')
     : t('这一年，存档里没有 Token 记录');
   energy.querySelector('h2').textContent = stats.rawTokens
-    ? tokenAmount(stats.rawTokens) + ' Token'
+    ? tokenAmount(stats.rawTokens) + ' ' + unitLabel('Token', stats.rawTokens)
     : t('每一次对话，都算数');
   let art, frame;
   function paint() {

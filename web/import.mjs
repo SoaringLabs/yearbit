@@ -1,7 +1,7 @@
 export { reportHeader } from './settlement.mjs';
 export * from './personality.mjs';
 export { mountLanguagePicker } from './language-menu.mjs';
-import { unitLabel, t, onLanguageChange } from './i18n.mjs';
+import { unitLabel, t, onLanguageChange, locale } from './i18n.mjs';
 import { achievementReport } from './achievements.mjs';
 export * from './finale.mjs';
 export { worlds, worldIndex, tokenAmount } from './worlds.mjs';
@@ -185,7 +185,7 @@ function requestRepair({ indices, kind, read }, signal) {
   const picker = $('repair-directory');
   $('reading-title').textContent =
     `${t('还有')} ` + indices.length + ` ${unitLabel('份存档没读到', indices.length)}`;
-  $('amount').textContent = `${t('已保留')} ` + fmt(read) + ` ${unitLabel('份文件的统计', read)}`;
+  $('amount').textContent = t('已保留 {0} 份文件的统计', fmt(read));
   $('story').textContent =
     `${t('文件可能有变动。请重新选择')} ` + kind + ` ${t('文件夹，只补读缺失的文件。')}`;
   $('issues').textContent = '';
@@ -317,7 +317,7 @@ export function onDropFromHome(open) {
       notice(
         error.name === 'Error'
           ? error.message
-          : t('无法读取目录，请改用「选择文件夹」或检查读取权限。'),
+          : t('无法读取文件夹。请点击上方区域重新选择，或检查读取权限。'),
         true,
       );
     }
@@ -369,7 +369,7 @@ onLanguageChange(() => {
 });
 $('scan').onclick = () => {
   if (!records.length) return;
-  const signal = begin(`${t('正在翻阅')} ` + REPORT_YEAR + ` ${t('年的存档')}`);
+  const signal = begin(t('正在翻阅 {0} 年的存档', REPORT_YEAR));
   const fail = (code) => {
     if (!signal.aborted) {
       reset();
@@ -425,30 +425,22 @@ $('scan').onclick = () => {
       showRunners(sources.includes('Codex'), sources.includes('Claude Code'));
       meter(100);
       $('status').textContent = t('03 / 存档就绪');
-      $('reading-title').textContent =
-        `${t('找到了')} ` + fmt(stats.days) + ` ${unitLabel('个活跃日', stats.days)}`;
-      $('amount').textContent =
-        sources.join(' + ') +
-        ` ${t('· 已读取')} ` +
-        fmt(c.read) +
-        ` ${unitLabel('份文件', c.read)}`;
-      $('story').textContent =
-        fmt(stats.threads) +
-        ` ${unitLabel('段会话，', stats.threads)}` +
-        fmt(stats.messages) +
-        ` ${unitLabel('条消息。准备好重温这一年了吗？', stats.messages)}`;
+      $('reading-title').textContent = t('找到了 {0} 个活跃日', fmt(stats.days));
+      $('amount').textContent = sources.join(' + ') + ' · ' + t('已读取 {0} 份文件', fmt(c.read));
+      $('story').textContent = t(
+        '{0} 段对话，{1} 条消息。准备好重温这一年了吗？',
+        fmt(stats.threads),
+        fmt(stats.messages),
+      );
       const issues = [];
-      if (c.duplicates)
-        issues.push(`${t('已合并')} ` + c.duplicates + ` ${unitLabel('份重复版本', c.duplicates)}`);
-      if (c.invalid || c.skipped)
-        issues.push(
-          [
-            c.skipped && c.skipped + ` ${unitLabel('份文件', c.skipped)}`,
-            c.invalid && c.invalid + ` ${unitLabel('条记录', c.invalid)}`,
-          ]
-            .filter(Boolean)
-            .join('、') + ` ${t('未读取，统计可能不完整')}`,
-        );
+      if (c.duplicates) issues.push(t('已合并 {0} 份重复版本', fmt(c.duplicates)));
+      if (c.invalid || c.skipped) {
+        const missing = [
+          c.skipped && t('{0} 份文件', fmt(c.skipped)),
+          c.invalid && t('{0} 条记录', fmt(c.invalid)),
+        ].filter(Boolean).join(locale === 'en' || locale === 'ko' ? ', ' : '、');
+        issues.push(t('未能读取{0}，统计可能不完整。', missing));
+      }
       if (records.some((x) => x.kind === 'projects') && !sources.includes('Claude Code'))
         issues.push(t('该年未识别到 Claude Code 用户消息'));
       if (records.some((x) => x.kind !== 'projects') && !sources.includes('Codex'))

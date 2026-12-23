@@ -1,4 +1,4 @@
-import { unitLabel, t, locale, onLanguageChange } from '../web/i18n.mjs';
+import { comma, unitLabel, t, locale, onLanguageChange } from '../web/i18n.mjs';
 import { icon } from './pixels.js';
 
 let periods;
@@ -62,7 +62,7 @@ export function openHours(chart, panel, hours, peak, play) {
     button.setAttribute(
       'aria-label',
       hourLabel(hour) +
-        (locale === 'en' || locale === 'ko' ? ', ' : '，') +
+        comma() +
         value +
         ` ${unitLabel('条消息', value)}`,
     );

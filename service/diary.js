@@ -1,4 +1,4 @@
-import { unitLabel, t, dateLabel, locale } from '../web/i18n.mjs';
+import { comma, unitLabel, t, dateLabel } from '../web/i18n.mjs';
 import { icon } from './pixels.js';
 
 export function openDiary(grid, panel, entries, stats, play, year) {
@@ -24,9 +24,9 @@ export function openDiary(grid, panel, entries, stats, play, year) {
     button.tabIndex = active.length === 1 ? 0 : -1;
     button.setAttribute(
       'aria-label',
-      [label, entry.star, entry.project, entry.count + ` ${unitLabel('条消息', entry.count)}`]
+      [label, entry.star, entry.project, t('{0} 条消息', entry.count)]
         .filter(Boolean)
-        .join(locale === 'en' || locale === 'ko' ? ', ' : '，'),
+        .join(comma()),
     );
     button.setAttribute('aria-pressed', 'false');
     if (entry.star) {
@@ -65,14 +65,16 @@ export function openDiary(grid, panel, entries, stats, play, year) {
   const overview = find('.overview');
   const [summary, streak] = overview.querySelectorAll('p');
   summary.firstElementChild.textContent = stats.overview[0];
-  summary.append((locale === 'en' || locale === 'ko' ? ', ' : '，') + stats.overview[1]);
+  summary.append(comma() + stats.overview[1]);
   const duration = document.createElement('b');
-  duration.textContent = stats.streak + ` ${unitLabel('天', stats.streak)}`;
-  streak.append(
-    `${t('从')} ` + stats.streakDate + ` ${t('起，你连续活跃了')} `,
-    duration,
-    locale === 'en' || locale === 'ko' ? '.' : '。',
-  );
+  duration.textContent = stats.streak;
+  const [before, after] = unitLabel(
+    '从 {0} 起，你连续活跃了 {1} 天。',
+    stats.streak,
+    stats.streakDate,
+    '{1}',
+  ).split('{1}');
+  streak.append(before, duration, after);
   if (stats.moment) streak.textContent = stats.moment;
   const leaf = find('.leaf');
   const browse = find('.browse');
@@ -97,15 +99,13 @@ export function openDiary(grid, panel, entries, stats, play, year) {
     find('.memory').textContent =
       note ||
       (count === 1
-        ? t('这天只在 {0} 发来一条消息。', first)
+        ? t('这天，你只在 {0} 发过一条消息。', first)
         : t('第一条消息发在 {0}，最后一条在 {1}。', first, last));
-    const facts = [
-      count + ` ${unitLabel('条消息', count)}`,
-      threads + ` ${unitLabel('个会话', threads)}`,
-    ];
-    if (images) facts.push(images + ` ${unitLabel('张图片', images)}`);
-    if (note) facts.push(first === last ? first : first + ' – ' + last);
-    find('.details').textContent = facts.join('　·　');
+    const facts = [t('{0} 条消息', count), t('{0} 段对话', threads)];
+    if (images) facts.push(t('{0} 张图片', images));
+    if (note) facts.push(first === last ? first : first + '–' + last);
+    find('.details').textContent = facts.join(' · ');
+    find('.entry').scrollTop = 0;
   }
 
   function select(index) {

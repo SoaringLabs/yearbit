@@ -735,7 +735,11 @@ h2 em {
   box-shadow: inset 0 0 0 0.13cqw #496181, inset 0 -0.36cqw #253858;
 }
 .journal .entry {
+  min-width: 0;
   flex: 1;
+  max-height: 100%;
+  overflow-y: auto;
+  padding-block: 0.35cqw;
   line-height: 1.38;
 }
 .journal .dateline {
@@ -751,6 +755,8 @@ h2 em {
 }
 .journal .memory {
   margin: 0.45cqw 0;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
   font-size: 2.02cqw;
   color: var(--paper);
 }
@@ -791,6 +797,10 @@ h2 em {
 }
 .rhythm .timeTitle {
   top: 1.8cqw;
+}
+.rhythm .timeTitle h2 {
+  font-size: 3.35cqw;
+  text-wrap: balance;
 }
 #hours {
   --axis: 3.45cqw;
@@ -1308,15 +1318,17 @@ h2 em {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.mapNote h2,.journal .memory {
+.mapNote h2, .journal .dateline > span {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.journal .entry {min-width:0}
 .intro .go:disabled {cursor: progress}
 
-html:not(:lang(zh)) #bar .keys { gap: 1.45cqw; }
-html:not(:lang(zh)) #bar button,
-html:not(:lang(zh)) #bar .dim { font-size: 1.45cqw; }
-html:lang(en) .start p { font-size: 2.25cqw; }
+/* The web portrait layout has a taller action strip and its own type scale. */
+@media (orientation: landscape), (min-width: 761px) {
+  html:not(:lang(zh)) #bar .keys { gap: 1.45cqw; }
+  html:not(:lang(zh)) #bar button,
+  html:not(:lang(zh)) #bar .dim { font-size: 1.45cqw; }
+  html:lang(en) .start p { font-size: 2.25cqw; }
+}

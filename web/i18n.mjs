@@ -31,17 +31,27 @@ export function t(key, ...values) {
 export function translate(code, key, ...values) {
   const dict = dictionaries[code];
   const text = dict && Object.hasOwn(dict, key) ? dict[key] : key;
-  return values.length ? text.replace(/\{(\d+)\}/g, (_, i) => values[i]) : text;
+  if (!values.length) return text;
+  // Inflect only units adjacent to a slot in the authored English template.
+  // Interpolated project names must never be searched or rewritten.
+  const template =
+    code === 'en'
+      ? text.replace(
+          /(\{(\d+)\} (?:weekend |quiet |active )?)(days|messages|commands|times|chats|images|projects|duplicates|tokens|months|files|records)\b/g,
+          (_, prefix, i, unit) => prefix + (String(values[i]) === '1' ? unit.slice(0, -1) : unit),
+        )
+      : text;
+  return template.replace(/\{(\d+)\}/g, (_, i) => values[i]);
 }
 
 // Only authored unit labels are inflected. Never rewrite names or arbitrary text.
-export function unitLabel(key, count) {
-  const label = t(key);
-  if (locale !== 'en' || count !== 1) return label;
-  return label.replace(
-    /\b(messages|chats|days|commands|images|times|files|records|duplicates|archives|conversations|projects|hours)\b/,
+export function unitLabel(key, count, ...values) {
+  if (locale !== 'en' || count !== 1) return t(key, ...values);
+  const label = t(key).replace(
+    /\b(messages|chats|days|commands|images|times|files|records|duplicates|archives|conversations|projects|hours|tokens)\b/,
     (word) => word.slice(0, -1),
   );
+  return values.length ? label.replace(/\{(\d+)\}/g, (_, i) => values[i]) : label;
 }
 const monthFormat = new Intl.DateTimeFormat('en', { month: 'short' });
 export function monthLabel(m) {
@@ -54,12 +64,19 @@ export function dateLabel(m, d) {
   if (locale === 'ja') return m + '月' + d + '日';
   return m + ' 月 ' + d + ' 日';
 }
+export function comma() {
+  if (locale === 'ja') return '、';
+  return locale === 'en' || locale === 'ko' ? ', ' : '，';
+}
 export function localDate(value) {
   if (!value || locale === 'zh-CN') return value;
+  if (locale === 'zh-Hant') return value.replace(/，周[六日]/, (key) => t(key));
   return value
     .replace(/^(\d+) 月 (\d+) 日/, (_, m, d) => dateLabel(+m, +d))
     .replace(/，周[六日]/, (key) => t(key))
-    .replace(/凌晨 |早上 /, ' ');
+    .replace(/(?:凌晨|早上) (\d+):(\d+)/, (_, h, m) =>
+      locale === 'en' ? ' ' + (+h || 12) + ':' + m + ' AM' : ' ' + h.padStart(2, '0') + ':' + m,
+    );
 }
 
 if (typeof document !== 'undefined' && document.body?.hasAttribute('data-import')) {

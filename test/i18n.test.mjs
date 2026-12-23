@@ -147,3 +147,48 @@ test('the standalone locator uses the terminal locale without scanning archives'
     assert.ok(output.includes('--codex-home ' + path), tag);
   }
 });
+
+test('recap sentences inflect each count without changing a project name or markup', () => {
+  setLanguage('en');
+  const key = '{0} 段对话，{1} 条消息。准备好重温这一年了吗？';
+  assert.match(t(key, 1, 2), /^1 chat, 2 messages\./);
+  assert.match(t(key, '0', '1'), /^0 chats, 1 message\./);
+  assert.equal(t('活跃了 {0} 天', 1), 'Active on 1 day');
+  assert.equal(t('有 {0} 个周末日留下了足迹', 1), 'Active on 1 weekend day');
+  assert.equal(unitLabel('Token', 1), 'token');
+  assert.equal(
+    unitLabel('{0} 记录了 {1} 条命令', 1, 'commands', '<em>1</em>'),
+    'commands logged <em>1</em> command',
+  );
+  const project = '1 messages {0} $&';
+  assert.equal(
+    t('这天聊到了 {0} 个项目，其中 {1} 条消息给了 {2}。', 2, 1, project),
+    'You worked on 2 projects that day and sent 1 message about ' + project + '.',
+  );
+});
+
+test('import copy and diary times follow local word order and clock conventions', () => {
+  const late = '3 月 4 日凌晨 0:07';
+  setLanguage('en');
+  assert.equal(localDate(late), 'Mar 4 12:07 AM');
+  setLanguage('zh-Hant');
+  assert.equal(localDate(late), late);
+  assert.equal(localDate('3 月 4 日早上 6:30'), '3 月 4 日早上 6:30');
+  assert.equal(localDate('1 月 3 日，周六'), '1 月 3 日，週六');
+  setLanguage('ja');
+  assert.equal(localDate(late), '3月4日 00:07');
+  assert.equal(t('正在翻阅 {0} 年的存档', 2026), '2026年の記録を読み込み中…');
+  setLanguage('ko');
+  assert.equal(t('正在翻阅 {0} 年的存档', 2026), '2026년 기록을 읽고 있어요…');
+  assert.match(t('跨过 {0} 次午夜，最忙的是{1}', 12, '저녁'), /시간대는 저녁$/);
+  assert.match(stories[1]({ late }), /메시지를 보냈/);
+});
+
+test('every locale distinguishes all annual personality titles', () => {
+  const keys = Object.keys(en).filter((key) => key.endsWith('造物者'));
+  assert.ok(keys.length >= 12);
+  for (const code of Object.keys(languages)) {
+    setLanguage(code);
+    assert.equal(new Set(keys.map((key) => t(key))).size, keys.length, code);
+  }
+});

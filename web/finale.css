@@ -296,7 +296,7 @@
 @media (orientation: portrait) and (max-width: 760px) {
   #game:has(#scene.world) #stage {
     /* Leave room for two readable lines of translated award text. */
-    --extra: clamp(0px, 92svh - 143.24cqw, 18cqw);
+    --extra: clamp(12cqw, 92svh - 143.24cqw, 18cqw);
     height: calc(143.24cqw + var(--extra));
   }
   #scene.world ~ #bar {
@@ -351,7 +351,8 @@
 }
 .showcase {
   position: absolute;
-  top: 33.45cqw;
+  /* Grow upward for wrapped translations, clear of the totals canvas. */
+  bottom: 15.5cqw;
   left: 24.7%;
   right: 2.35%;
   display: grid;
@@ -381,9 +382,9 @@
   align-items: center;
   align-content: center;
   gap: 0.52cqw 1.1cqw;
-  grid-template-rows: 2.52cqw 1.85cqw;
-  height: 7.3cqw;
-  padding: 0 1.45cqw 0 1.1cqw;
+  grid-template-rows: auto auto;
+  min-height: 7.3cqw;
+  padding: 0.75cqw 1.45cqw 0.75cqw 1.1cqw;
   position: relative;
   isolation: isolate;
   text-align: left;
@@ -502,17 +503,18 @@
 }
 @media (orientation: portrait) and (max-width: 760px) {
   .showcase {
+    bottom: auto;
     left: 2.35%;
     top: calc(69.7cqw + var(--extra) * 0.22);
     gap: 1.6cqw;
   }
   .showcase button {
     --corner: 1cqw;
-    grid-template-rows: calc(9cqw + var(--extra) * 0.15) auto;
+    grid-template-rows: minmax(10cqw, auto) auto;
     gap: 0.65cqw 1.2cqw;
     grid-template-columns: 10cqw minmax(0, 1fr) 1.6cqw;
-    height: calc(16cqw + var(--extra) * 0.36);
-    padding: 0 1.9cqw;
+    min-height: calc(16cqw + var(--extra) * 0.36);
+    padding: 0.95cqw 1.9cqw;
   }
   .showcase button::before {
     inset: 0.35cqw 0.35cqw 0.56cqw;
@@ -671,6 +673,7 @@
   color: #cbdaf2;
 }
 .count-line {
+  flex-wrap: wrap;
   margin-top: auto;
   font-size: 15px;
   color: #8af7df;
@@ -680,7 +683,7 @@
 }
 .count-line progress {
   min-width: 0;
-  flex: 1;
+  flex: 1 0 4em;
   height: 10px;
   mask-image: repeating-linear-gradient(90deg, black 0 10px, transparent 10px 13px);
   appearance: none;

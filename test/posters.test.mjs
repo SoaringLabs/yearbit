@@ -599,6 +599,28 @@ test('each standalone format names the AI recap and only the imported platforms 
   }
 });
 
+test('paired honors on compact landscape posters fit at the same size', () => {
+  env = installDom();
+  setLanguage('en');
+  const art = makeArt({
+    badge: ['Fire', 'Night light', 'private', '#ff9759'],
+    earned: ['weekend'],
+    achievement: 'weekend',
+  });
+  for (const [style, width] of [['B', 161], ['C', 128]]) {
+    const canvas = new FakeElement('canvas');
+    drawPoster(canvas, art, style);
+    const ctx = canvas.getContext('2d');
+    const names = art.data.honors.map(({ name }) => ctx.texts.find((item) => item.value === name));
+    assert.equal(names.length, 2);
+    assert.equal(names[0].font, names[1].font);
+    for (const entry of names) {
+      ctx.font = entry.font;
+      assert.ok(ctx.measureText(entry.value).width <= width);
+    }
+  }
+});
+
 test('long poster titles fit their slot by font size without horizontal distortion', () => {
   env = installDom();
   const title = 'The Midnight Workshop Project Architect';
