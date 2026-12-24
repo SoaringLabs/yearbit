@@ -343,7 +343,7 @@ function intro() {
   const unmount = mountIntro(scene, bar, $('#rooms'), sound);
   const removePicker =
     webMode &&
-    importer.mountLanguagePicker(bar, () => {
+    importer.mountHomeTools(bar, () => {
       useReport(originalReport);
       $('#import-audio').innerHTML = speaker(muted, invite);
       go(0);
@@ -1185,7 +1185,7 @@ document.addEventListener('keydown', (e) => {
     selectBadge(Number(e.key) - 1);
     return;
   }
-  if (e.target.tagName === 'BUTTON' && ['Enter', ' '].includes(e.key)) return;
+  if (['BUTTON', 'A'].includes(e.target.tagName) && ['Enter', ' '].includes(e.key)) return;
   if (timeKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Escape'].includes(e.key)) {
     if (e.repeat || timeKey(e.key)) {
       e.preventDefault();

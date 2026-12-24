@@ -1264,3 +1264,43 @@
     animation: none;
   }
 }
+
+#bar .github {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: #deebfa;
+  padding: 0.75cqw;
+  outline-offset: 0.25cqw;
+}
+#bar .github svg {
+  width: 2cqw;
+  height: 2cqw;
+}
+#bar .github:is(:hover, :focus-visible) {
+  color: var(--aqua);
+}
+#bar .github:is(:hover, :focus-visible)::after {
+  content: attr(aria-label);
+  position: absolute;
+  bottom: 100%;
+  padding: 0.55em 0.75em;
+  white-space: nowrap;
+  font-size: 1.4cqw;
+  background: #071222;
+  border: 1px solid #42777f;
+  pointer-events: none;
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  #bar .github {
+    width: 10cqw;
+    height: 11cqw;
+  }
+  #bar .github svg {
+    width: 5cqw;
+    height: 5cqw;
+  }
+  #bar .github:is(:hover, :focus-visible)::after {
+    font-size: 3.5cqw;
+  }
+}

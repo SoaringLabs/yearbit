@@ -96,7 +96,8 @@ try {
     );
   await writeFile(
     join(out, 'web/version.mjs'),
-    'export const locatorFile = ' + JSON.stringify(filename) + ';\n',
+    `export const locatorFile = ${JSON.stringify(filename)};\n` +
+      `export const showGitHub = ${process.argv.includes('--preview-github')};\n`,
   );
   await writeFile(
     join(out, '_headers'),

@@ -1,4 +1,5 @@
 export default {
+  "在 GitHub 上查看源码": "View source on GitHub",
   "{0} AI 使用年报": "My {0} AI Year in Review",
   "暂时无法读取年度存档。": "We couldn't load your year in review.",
   "正在整理你的年度足迹…": "Getting your recap ready…",
