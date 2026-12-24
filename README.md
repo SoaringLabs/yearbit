@@ -104,6 +104,10 @@ Pushing or merging to `main` triggers an automatic production deployment. The lo
 
 Keep real sessions, recap snapshots, images containing personal information, and deployment credentials out of the repository.
 
-## Third-party resources
+## License
 
-Yearbit is currently a private development project. Third-party resources retain their own licenses. See the [Fusion Pixel font license](service/Fusion-Pixel-LICENSE.txt) and the [Zstandard decoder license](experiment/web/ZSTD-LICENSE).
+Yearbit’s source code, including the session locator, is available under the [MIT License](LICENSE).
+
+Soaring Labs reserves all rights to Yearbit’s original artwork and branding, including the name, logos, characters, scenes, and poster illustrations. These assets are excluded from the MIT license, including artwork embedded in code. Please obtain permission before reusing them.
+
+Third-party resources retain their own licenses. See the [Fusion Pixel font license](service/Fusion-Pixel-LICENSE.txt) and the [Zstandard decoder license](experiment/web/ZSTD-LICENSE).

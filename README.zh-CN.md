@@ -104,6 +104,10 @@ Cloudflare Worker 按语言渲染首页，静态资源输出到 `dist/site/`。�
 
 请勿提交真实会话、报告快照、含个人信息的导出图片或部署凭证。
 
-## 第三方资源
+## 许可证
 
-本项目目前为私有开发版本。第三方资源遵循各自的许可协议，详见 [Fusion Pixel 字体许可](service/Fusion-Pixel-LICENSE.txt) 和 [Zstandard 解码器许可](experiment/web/ZSTD-LICENSE)。
+Yearbit 的源代码（含会话定位工具）采用 [MIT 许可证](LICENSE)。
+
+Soaring Labs 保留 Yearbit 原创美术和品牌的全部权利，包括名称、标志、角色、场景及海报插画。这些素材即使嵌入代码，也不在 MIT 授权范围内。如需复用，请事先取得许可。
+
+第三方资源遵循各自的许可协议，详见 [Fusion Pixel 字体许可](service/Fusion-Pixel-LICENSE.txt) 和 [Zstandard 解码器许可](experiment/web/ZSTD-LICENSE)。

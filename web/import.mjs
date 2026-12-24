@@ -12,21 +12,19 @@ import { REPORT_YEAR, selection, dropFiles, combine, reopen, inventory, labels }
 import { readingStories } from './stories.mjs';
 import { saveRecap } from './recap.mjs';
 import { readingScore, departure, arrival } from './reading.mjs';
-import { locatorFile, showGitHub } from './version.mjs';
+import { locatorFile } from './version.mjs';
 
 export function mountHomeTools(bar, change) {
-  if (showGitHub) {
-    const link = document.createElement('a');
-    link.className = 'github';
-    link.href = 'https://github.com/SoaringLabs/yearbit';
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.setAttribute('aria-label', t('在 GitHub 上查看源码'));
-    link.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
-      <path d="M5 0h6v1h2v1h1v1h1v2h1v6h-1v2h-1v1h-1v1h-2v1h-1v-4H9v-1h2v-1h1V9h1V6h-1V3h-1v1H5V3H4v3H3v3h1v1h1v1h2v1H6v1H5v-1H4v-1H2v1h1v1h1v1h2v2H5v-1H3v-1H2v-1H1v-2H0V5h1V3h1V2h1V1h2z"/>
-    </svg>`;
-    bar.querySelector('.volume').before(link);
-  }
+  const link = document.createElement('a');
+  link.className = 'github';
+  link.href = 'https://github.com/SoaringLabs/yearbit';
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.setAttribute('aria-label', t('在 GitHub 上查看源码'));
+  link.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+    <path d="M5 0h6v1h2v1h1v1h1v2h1v6h-1v2h-1v1h-1v1h-2v1h-1v-4H9v-1h2v-1h1V9h1V6h-1V3h-1v1H5V3H4v3H3v3h1v1h1v1h2v1H6v1H5v-1H4v-1H2v1h1v1h1v1h2v2H5v-1H3v-1H2v-1H1v-2H0V5h1V3h1V2h1V1h2z"/>
+  </svg>`;
+  bar.querySelector('.volume').before(link);
   return mountLanguagePicker(bar, change);
 }
 

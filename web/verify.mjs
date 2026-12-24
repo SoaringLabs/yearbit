@@ -163,12 +163,14 @@ try {
       }),
     );
     assert.equal(manifest.name, 'yearbit');
+    assert.equal(manifest.license, 'MIT');
     assert.equal(manifest.bin.yearbit, 'main.mjs');
     const listing = execFileSync('tar', ['-tzf', join(site, locatorFile)], { encoding: 'utf8' })
       .trim()
       .split('\n')
       .sort();
     assert.deepEqual(listing, [
+      'package/LICENSE',
       'package/README.md',
       'package/find.mjs',
       'package/language.mjs',

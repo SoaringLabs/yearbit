@@ -7,7 +7,7 @@ test('cancelling a nested picker leaves the importer and any repair session inta
   const hooks = registerHooks({
     resolve(specifier, context, next) {
       if (specifier === './version.mjs' && context.parentURL.endsWith('/web/import.mjs'))
-        return { shortCircuit: true, url: 'data:text/javascript,export const locatorFile=null,showGitHub=false' };
+        return { shortCircuit: true, url: 'data:text/javascript,export const locatorFile=null' };
       if (['../pixels.js', '../companions.js'].includes(specifier))
         return next(specifier.replace('../', '../service/'), context);
       return next(specifier, context);
