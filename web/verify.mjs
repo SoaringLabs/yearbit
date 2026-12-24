@@ -126,6 +126,8 @@ try {
     assert.ok([mime].flat().includes(type), path + ' returned ' + type);
     return Buffer.from(await asset.arrayBuffer());
   };
+  assert.match(landing.headers.get('content-security-policy'), /media-src 'self'/);
+  await getAsset('/web/sunny-workshop.mp3', 'audio/mpeg');
   for (const name of ['crew1', 'crew2']) {
     const png = await getAsset('/web/' + name + '.png', 'image/png');
     assert.equal(png.readUInt32BE(16), png.readUInt32BE(20));

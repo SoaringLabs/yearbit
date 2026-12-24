@@ -464,6 +464,47 @@
 .runner.duo .traveler {
   width: 64px;
 }
+/* The 120px sky leaves a 34px strip above the travelers. */
+.runner .discovery {
+  position: absolute;
+  width: 35px;
+  height: 28px;
+  left: calc(50% - 17px);
+  bottom: 76px;
+  filter: drop-shadow(0 2px #101537);
+  animation: find-item 3.3s steps(5) both;
+}
+.runner .eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.traveler :is(.gesture, .grin, .typing-board) { display: none; }
+.runner[data-reaction="terminal"] .typing-board { display: inline; }
+.runner .traveler {
+  overflow: visible;
+  transform-origin: center bottom;
+}
+.runner .head { transform-origin: 16px 21px; }
+.runner .antenna { transform-origin: 16px 10px; }
+.runner .tail { transform-origin: 10px 27px; }
+.runner .left-hand { transform-origin: 9px 25px; }
+.runner .right-hand { transform-origin: 23px 25px; }
+.runner[data-reaction] .gesture { display: inline; }
+.runner:is([data-reaction="star"], [data-reaction="sun"], [data-reaction="heart"]) .eyes {
+  display: none;
+}
+.runner:is([data-reaction="star"], [data-reaction="sun"], [data-reaction="heart"]) .grin {
+  display: inline;
+}
+@keyframes find-item {
+  0%, 100% { opacity: 0; transform: translateY(6px) scale(0.6); }
+  10%, 90% { opacity: 1; transform: none; }
+  50% { opacity: 1; transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #runners { transition: none; }
+  #runners :is(.discovery, .traveler, .eyes) { animation: none; }
+}
 #meter {
   height: 18px;
   background: #071128;
@@ -618,14 +659,6 @@
     height: 18cqw;
     font-size: 3.6cqw;
     padding: 0 4cqw;
-  }
-  .intro ~ #bar button.volume {
-    font-size: 3.6cqw;
-    gap: 1.4cqw;
-  }
-  #bar .volume svg {
-    width: 3.9cqw;
-    height: 3.6cqw;
   }
   .intro ~ #bar .dim,
   .intro ~ #bar button[data-action='start'] {
@@ -923,12 +956,7 @@
 }
 @media (orientation: portrait) and (max-width: 760px) {
   #game .intro ~ #bar button {
-    font-size: 4cqw;
     min-height: 11cqw;
-  }
-  #game .intro ~ #bar button svg {
-    width: 4cqw;
-    height: 4cqw;
   }
   .intro .logo {
     /* Only offset the logo when the crescent is on the same row. */
@@ -1128,7 +1156,6 @@
   --pixel: max(1px, 0.16cqw);
 }
 #bar .language .language-trigger {
-  gap: 0.48cqw;
   white-space: nowrap;
 }
 #bar .language-trigger i {
@@ -1203,6 +1230,53 @@
   }
 }
 
+/* The landing strip uses one type size. Compensate for padding inside each SVG viewBox. */
+.intro ~ #bar {
+  --tool-size: 1.55cqw;
+  --tool-gap: 0.4em;
+}
+#game .intro ~ #bar .keys > :is(.dim, button, .github),
+#game .intro ~ #bar .language-trigger {
+  font-size: var(--tool-size);
+  line-height: 1.1;
+  gap: var(--tool-gap);
+  white-space: nowrap;
+}
+@media (orientation: landscape), (min-width: 761px) {
+  .intro ~ #bar .dim {
+    display: inline-flex;
+    align-items: center;
+  }
+  html:not(:lang(zh)) .intro ~ #bar {
+    --tool-size: 1.45cqw;
+  }
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  .intro ~ #bar {
+    --tool-size: 4cqw;
+  }
+  html:not(:lang(zh)) .intro ~ #bar {
+    --tool-size: 3.25cqw;
+  }
+}
+.intro ~ #bar :is(.dim, .github) svg {
+  width: 1em;
+  height: 1em;
+}
+.intro ~ #bar .language-trigger svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+.intro ~ #bar .volume svg {
+  width: 1.2em;
+  height: 1em;
+}
+.intro ~ #bar kbd {
+  font-size: 0.88em;
+  line-height: 1;
+  padding: 0.15em 0.34em;
+}
+
 /* Keep the demo distinct from the local-only notice. */
 .intro ~ #bar [data-action="demo"] {
   color: var(--mint);
@@ -1213,7 +1287,6 @@
 }
 .intro ~ #bar [data-action="start"] {
   color: #a8bbd4;
-  font-size: 1.35cqw;
 }
 #importer :is(#copy, #drop):focus-visible,
 .collection :is(nav button, .poster-formats button, .download):focus-visible,
@@ -1266,41 +1339,90 @@
 }
 
 #bar .github {
-  position: relative;
   display: grid;
   place-items: center;
   color: #deebfa;
   padding: 0.75cqw;
   outline-offset: 0.25cqw;
 }
-#bar .github svg {
-  width: 2cqw;
-  height: 2cqw;
-}
 #bar .github:is(:hover, :focus-visible) {
-  color: var(--aqua);
-}
-#bar .github:is(:hover, :focus-visible)::after {
-  content: attr(aria-label);
-  position: absolute;
-  bottom: 100%;
-  padding: 0.55em 0.75em;
-  white-space: nowrap;
-  font-size: 1.4cqw;
-  background: #071222;
-  border: 1px solid #42777f;
-  pointer-events: none;
+  color: var(--gold);
 }
 @media (orientation: portrait) and (max-width: 760px) {
   #bar .github {
     width: 10cqw;
     height: 11cqw;
   }
-  #bar .github svg {
-    width: 5cqw;
-    height: 5cqw;
-  }
-  #bar .github:is(:hover, :focus-visible)::after {
-    font-size: 3.5cqw;
-  }
+}
+
+/* Recap guesses */
+.guess-town .house span, .house.guessed span {
+  color: #80ffe1;
+  box-shadow: inset 0 0 0 .2cqw #57d6c5;
+}
+.guess-town .house:hover span, .guess-town .house:focus-visible span {
+  background: #123c4b;
+  translate: 0 -.55cqw;
+}
+.guess-town .house:before {
+  content: '?';
+  position: absolute;
+  bottom: 5.6cqw;
+  font-size: 3cqw;
+  color: var(--gold);
+  text-shadow: .2cqw .2cqw #091831;
+}
+.mapNote p { overflow-wrap: anywhere; }
+.factory .guess-count { top: 26.5cqw; }
+.guess-count h2 { font-size: 3cqw; }
+.cells {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.2cqw;
+  margin: 2cqw auto 0;
+  width: 83%;
+  pointer-events: auto;
+}
+.cell {
+  color: #fff5d6;
+  font-size: 2.4cqw;
+  background: #0b203aef;
+  clip-path: var(--cut);
+  box-shadow: inset 0 0 0 .22cqw #527193, inset 0 -.65cqw #24395a;
+  padding: 1.2cqw .25cqw;
+  font-variant-numeric: tabular-nums;
+}
+.cell:hover, .cell:focus-visible {
+  background: #184154;
+  box-shadow: inset 0 0 0 .3cqw #8bffdf, inset 0 -.65cqw #287474;
+  translate: 0 -.3cqw;
+}
+.cell span {
+  display: flex;
+  position: relative;
+  margin: 0 auto .65cqw;
+  width: 5.2cqw;
+  height: 2.45cqw;
+  border: .22cqw solid #a0c5de;
+  padding: .22cqw;
+  gap: .2cqw;
+}
+.cell span:after {
+  content: '';
+  position: absolute;
+  background: #a0c5de;
+  width: .45cqw;
+  height: 1cqw;
+  right: -.68cqw;
+  top: .5cqw;
+}
+.cell i { width: .92cqw; background: #64f0c3; }
+.core:disabled { cursor: default; }
+@media (orientation: portrait) and (max-width: 760px) {
+  .factory .guess-count { top: 42cqw; }
+  .guess-count h2 { font-size: 4.3cqw; text-wrap: balance; }
+  .cells { grid-template-columns: repeat(2, 1fr); gap: 2cqw; width: 94%; }
+  .cell { display: flex; align-items: center; justify-content: center; gap: 3cqw; font-size: 4.3cqw; min-height: 12cqw; }
+  .cell span { margin: 0; scale: 1.4; }
+  .guess-town .house:before { font-size: 5cqw; bottom: 7cqw; }
 }

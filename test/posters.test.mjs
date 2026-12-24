@@ -25,7 +25,7 @@ registerHooks({
   },
 });
 
-const { drawPoster, previewPoster } = await import('../web/posters.mjs');
+const { drawPoster, drawStats, previewPoster } = await import('../web/posters.mjs');
 
 class FakePath2D {
   constructor(path) {
@@ -72,7 +72,11 @@ function createContext(canvas) {
     strokeText() {},
     measureText(value) {
       const size = Number.parseFloat(this.font) || 16;
-      return { width: String(value).length * size * 0.6 };
+      return {
+        width: String(value).length * size * 0.6,
+        actualBoundingBoxAscent: size * (String(value).startsWith('LV.') ? 0.8 : 0.7),
+        actualBoundingBoxDescent: size * 0.1,
+      };
     },
     createLinearGradient() {
       return { addColorStop() {} };
@@ -369,6 +373,62 @@ test('original 3 landscape layouts and live stage rendering remain intact', () =
   assert.equal(mobileArt.heroCalls[0].x, mobileCanvas.width / 2);
   assert.equal(mobileCanvas.width, 1024);
   assert.equal(mobileCanvas.height, 1180);
+});
+
+test('panorama centers both glyph bounds on the divider across live and exported sizes', () => {
+  env = installDom();
+  for (const options of [{ live: true }, { live: true, mobile: true }, { live: false }]) {
+    const canvas = new FakeElement('canvas');
+    const art = makeArt();
+    drawPoster(canvas, art, 'A', options);
+    const ctx = canvas.getContext('2d');
+    const divider = ctx.rects.find((rect) => rect.fill === '#8c92a8');
+    for (const value of [art.data.level + '  ' + art.data.name, art.data.title]) {
+      const entry = ctx.texts.find((item) => item.value === value);
+      ctx.font = entry.font;
+      const { actualBoundingBoxAscent, actualBoundingBoxDescent } = ctx.measureText(value);
+      const center = entry.y + (actualBoundingBoxDescent - actualBoundingBoxAscent) / 2;
+      assert.equal(center, divider.y + divider.h / 2);
+    }
+  }
+});
+
+test('nameplates, mixed sizes and metric rows share their intended vertical centers', () => {
+  env = installDom();
+  const art = makeArt();
+  function check(canvas, value, expected) {
+    const ctx = canvas.getContext('2d');
+    const entry = ctx.texts.find((item) => item.value === value);
+    assert.ok(entry, value);
+    ctx.font = entry.font;
+    const { actualBoundingBoxAscent, actualBoundingBoxDescent } = ctx.measureText(value);
+    const center = entry.y + (actualBoundingBoxDescent - actualBoundingBoxAscent) / 2;
+    assert.ok(Math.abs(center - expected) < 0.001, value);
+  }
+  for (const [style, options, center] of [
+    ['A', { live: true }, 488],
+    ['A', { live: true, mobile: true }, 681],
+    ['A', {}, 552],
+    ['B', {}, 531],
+    ['C', {}, 362.5],
+    ['C', { format: 'portrait' }, 766],
+  ]) {
+    const canvas = new FakeElement('canvas');
+    drawPoster(canvas, art, style, options);
+    check(canvas, art.data.companion, center);
+    if (style === 'B') check(canvas, '随行搭档', center);
+    if (style === 'C' && !options.format) {
+      check(canvas, art.data.metrics[2].value, 353);
+      check(canvas, 'TOKEN', 353);
+    }
+  }
+  for (const mobile of [true, false]) {
+    const canvas = new FakeElement('canvas');
+    drawStats(canvas, art.data, mobile);
+    art.data.metrics.forEach(({ label }, i) => {
+      check(canvas, label, mobile ? 990 + Math.floor(i / 2) * 130 : 482);
+    });
+  }
 });
 
 test('portrait poster renders native 1080x1440 composition highlighting world, character, persona, and stats without project names', () => {

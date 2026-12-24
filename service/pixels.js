@@ -221,3 +221,9 @@ export function fitPixelText(ctx, value, size, max) {
   }
   return { text, size, width };
 }
+
+// Fit the font first. Fusion Pixel's visible glyphs have uneven space above and below.
+export function centeredBaseline(ctx, text, centerY) {
+  const { actualBoundingBoxAscent, actualBoundingBoxDescent } = ctx.measureText(text);
+  return centerY + (actualBoundingBoxAscent - actualBoundingBoxDescent) / 2;
+}

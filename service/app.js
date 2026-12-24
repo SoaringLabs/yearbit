@@ -1,6 +1,6 @@
 import { localizeReport } from '../web/localize-report.mjs';
 import { unitLabel, t, locale, monthLabel } from '../web/i18n.mjs';
-import { ambient, icon, gems, drawIcon, fitPixelText, chest, chapter } from './pixels.js';
+import { ambient, icon, gems, drawIcon, fitPixelText, centeredBaseline, chest, chapter } from './pixels.js';
 import { mountIntro, speaker } from './intro.js';
 import { openDiary } from './diary.js';
 import { openHours, periodOf, hourLabel } from './hours.js';
@@ -112,6 +112,25 @@ const later = (fn, ms) => timers.push(setTimeout(fn, ms)),
     '"><img alt="" src="' +
     $('#' + id).src +
     '"></div>';
+// Keep one player across chapters. Load it only after sound is enabled.
+let music;
+function syncMusic() {
+  if (!webMode) return;
+  if (muted || document.hidden) {
+    music?.pause();
+    return;
+  }
+  if (!music) {
+    music = new Audio('/web/sunny-workshop.mp3');
+    music.loop = true;
+  }
+  music.volume = page === 1 && progress < dates.length ? 0.12 : 0.32;
+  if (music.paused) music.play().catch((error) => {
+    // A restored sound preference may need a fresh user gesture.
+    if (error.name !== 'NotAllowedError' && error.name !== 'AbortError')
+      console.warn('Yearbit music playback failed', error);
+  });
+}
 function sound(scale = [392, 523, 659], { volume = 0.065, decay = 0.28 } = {}) {
   if (muted || !window.AudioContext) return;
   audio ??= new AudioContext();
@@ -145,6 +164,7 @@ function nav(label = t('继续'), skip = true) {
   const controls =
     page === 0
       ? vol + action('start', `<kbd>ENTER</kbd> ${t('开始')}`)
+      : asking ? action('step', icon('skip') + label, 'dim')
       : (skip
           ? action('skip', icon('skip') + (page === 2 ? t('点亮全镇') : t('充满能量')), 'dim')
           : '') + action('step', '<i aria-hidden="true"></i>' + label, 'go');
@@ -209,7 +229,7 @@ function nav(label = t('继续'), skip = true) {
         '</div>';
   bar.innerHTML = left + '<div class="keys">' + controls + '</div>';
 }
-let worldView;
+let worldView, townOrder, estimates, asking, townDone, estimateDone;
 function go(n, immediate = false) {
   worldView?.dispose();
   worldView = undefined;
@@ -220,6 +240,7 @@ function go(n, immediate = false) {
   timers.forEach(clearTimeout);
   timers = [];
   sparks = [];
+  asking = false;
   page = n;
   fast = false;
   scene.className = ['intro', 'footprints', 'map', 'factory', 'vault', 'reveal', 'end'][n];
@@ -228,6 +249,7 @@ function go(n, immediate = false) {
   scene.style.animation = '';
   scene.focus({ preventScroll: true });
   [intro, time, map, workshop, vault, reveal, finish][n](immediate);
+  syncMusic();
 }
 let hours,
   dates,
@@ -273,6 +295,9 @@ function useReport(data) {
   data = localizeReport(data);
   if (webMode && data) data = importer.personalize(data);
   ({ hours, dates, diary, stats, projects, badges, title, cutoff, coverage } = data || {});
+  townOrder = webMode && stats && importer.projectOrder(stats, projects);
+  estimates = webMode && stats && importer.messageChoices(stats);
+  townDone = estimateDone = false;
   example = !!data?.example;
   earned = data?.achievements;
   achievementProgress = webMode && earned ? importer.collectionCounters(data) : undefined;
@@ -492,6 +517,7 @@ function lightDays(to) {
   $('#days').textContent = dates.slice(0, to).split('1').length - 1;
   $('#day-unit').textContent = unitLabel('天在这里', Number($('#days').textContent));
   if (to === dates.length) {
+    syncMusic();
     playNotes([
       [0, 784, 0.092, 0.13],
       [0.076, 988, 0.087, 0.13],
@@ -540,23 +566,46 @@ function map() {
     '<h2>' +
     (stats.profile ? t('年度创作足迹') : coverage ? t('消息最多的项目') : t('各月消息最多的项目')) +
     '</h2></div><div class="village">' +
-    projects
-      .map((p, i) => action('house' + i, '<span>' + escapeText(p[1]) + '</span>', 'house'))
+    (townOrder || projects.map((_, i) => i))
+      .map(i => action('house' + i, '<span>' + escapeText(projects[i][1]) + '</span>', 'house'))
       .join('') +
     '</div><div class="center mapNote" aria-live="polite"></div>';
-  visit(0);
+  for (const house of scene.querySelectorAll('.house')) house.title = house.textContent;
+  if (!townOrder || townDone) return visit(0);
+  asking = true;
+  scene.classList.add('guess-town');
+  $('.colored').style.setProperty('--edge', '-10%');
+  $('.mapNote').innerHTML = `<h2>${t('今年，你给哪个项目发的消息最多？')}</h2>
+    <p>${t('凭直觉，选一栋建筑。')}</p>`;
+  nav(t('跳过竞猜'), false);
 }
-function visit(i) {
+function visit(i, guess = null) {
+  townDone = true;
+  asking = false;
+  scene.classList.remove('guess-town');
   project = i;
   $('.colored').style.setProperty(
     '--edge',
     (i === projects.length - 1 ? 112 : [26, 54, 78][i]) + '%',
   );
-  scene.querySelectorAll('.house').forEach((el, k) => {
+  if (townOrder) {
+    // Illuminate each stop at its shuffled position.
+    $('.colored').style.maskImage = i === projects.length - 1 ? 'none' :
+      townOrder.flatMap((id, slot) => id <= i
+        ? [`linear-gradient(to right, transparent ${slot * 25}%, black ${slot * 25 + 4}%, black ${slot * 25 + 21}%, transparent ${slot * 25 + 25}%)`]
+        : []).join(',');
+  }
+  scene.querySelectorAll('.house').forEach((el, slot) => {
+    const k = townOrder ? townOrder[slot] : slot;
+    el.classList.toggle('guessed', k === guess && k !== i);
     el.classList.toggle('selected', k === i);
     el.setAttribute('aria-pressed', String(k === i));
   });
   let [months, name, story] = projects[i];
+  if (guess !== null) {
+    months = guess === i ? t('猜对了！') : t('答案揭晓');
+    story = t('你选了 {0}。{1}% 的消息给了年度主线。', projects[guess][1], stats.share);
+  }
   $('.mapNote').innerHTML =
     '<h2><em>' +
     escapeText(months) +
@@ -569,7 +618,7 @@ function visit(i) {
     [{ opacity: 0.1, transform: 'translateY(6px)' }, { opacity: 1 }],
     motion ? 450 : 0,
   );
-  spark(80 + i * 160, 157, 20);
+  spark(80 + (townOrder ? townOrder.indexOf(i) : i) * 160, 157, 20);
   nav(i === projects.length - 1 ? t('进入协作工坊') : t('下一站'), i < projects.length - 1);
 }
 function workshop() {
@@ -577,12 +626,26 @@ function workshop() {
   scene.innerHTML =
     art('rooms', 1) +
     `<button aria-label="${t('为核心充能')}" data-action="step" class="core"></button><div class="center charge" aria-live="polite"></div>`;
-  charge(0);
+  if (!estimates || estimateDone) return charge(0);
+  asking = true;
+  $('.core').disabled = true;
+  $('.factory .art').style.filter = 'brightness(0.62)';
+  $('.charge').classList.add('guess-count');
+  $('.charge').innerHTML = chapter(3, t('协作工坊')) +
+    `<h2>${t('今年发给 AI 的消息，最接近哪个数？')}</h2><div class="cells">` +
+    estimates.map((value, i) => action('guess' + i,
+      '<span aria-hidden="true">' + '<i></i>'.repeat(i + 1) + '</span>' + fmt(value), 'cell')).join('') +
+    '</div>';
+  nav(t('跳过竞猜'), false);
 }
 function lastCharge() {
   return stats.shortRecap && !stats.rawTokens ? 2 : 3;
 }
-function charge(n) {
+function charge(n, guess = null) {
+  asking = false;
+  estimateDone = true;
+  $('.core').disabled = false;
+  $('.charge').classList.remove('guess-count');
   power = n;
   const level = n === lastCharge() ? 3 : n;
   const insight = webMode && n === 2 ? importer.collaboration(stats) : null;
@@ -645,6 +708,27 @@ function charge(n) {
       (_, i) => '<i class="' + (i < 7 * level ? 'live' : '') + '"></i>',
     ).join('') +
     '</div>';
+  if (guess !== null) {
+    const total = stats.messages;
+    const win = importer.closest(estimates, guess, total);
+    const feedback = win ? t('最接近！') : guess < total ? t('比你想的还多！') : t('比你猜的少！');
+    const result = $('.charge p');
+    const counter = $('.charge h2 em');
+    const start = performance.now();
+    result.textContent = t('你的猜测 · {0}', fmt(guess));
+    const tick = now => {
+      if (!counter.isConnected) return;
+      const progress = motion ? Math.max(0, (now - start) / 950) : 1;
+      if (progress >= 1) {
+        counter.textContent = fmt(total);
+        result.textContent = feedback + ' ' + t('你猜了 {0} 条，共聊了 {1} 段对话。', fmt(guess), fmt(stats.threads));
+        return;
+      }
+      counter.textContent = fmt(Math.round(total * (1 - (1 - progress) ** 3)));
+      requestAnimationFrame(tick);
+    };
+    tick(start);
+  }
   $('.charge h2').animate([{ opacity: 0 }, { opacity: 1 }], motion ? 450 : 0);
   spark(320, 121, n * 17);
   nav(nextLabel, n < 2);
@@ -875,10 +959,10 @@ async function drawCard(save = false) {
     c.fillStyle = fill;
     c.fillRect(x, y, w, h);
   };
-  const text = (str, x, y, size, col = cream, max = 510) => {
+  const text = (str, x, y, size, col = cream, max = 510, centered = false) => {
     const fitted = fitPixelText(c, str, size, max);
     c.fillStyle = col;
-    c.fillText(fitted.text, x, y);
+    c.fillText(fitted.text, x, centered ? centeredBaseline(c, fitted.text, y) : y);
     return fitted.width;
   };
   rect(0, 0, 1024, 576, bg);
@@ -910,15 +994,16 @@ async function drawCard(save = false) {
     ? importer.reportHeader(year, originalReport.sources, example)
     : { brand, heading: t('{0} AI 使用年报', year) };
   text(header.brand, x, 28, 16, mint, 460);
-  text(header.heading, x, 64, 29, cream, 293);
+  text(header.heading, x, 55, 29, cream, 293, true);
   drawIcon(c, 'crown', 820, 46, 1.5, gold);
   text(
     webMode ? 'LV.' + (world + 1) + ' ' + importer.worlds[world].name : t('年度通关结算'),
     848,
-    64,
+    55,
     21,
     gold,
     152,
+    true,
   );
   text(title, x, 122, 43, shadowTone, 474);
   text(title, x, 118, 43, gold, 474);
@@ -956,22 +1041,22 @@ async function drawCard(save = false) {
   const labelWidth = Math.max(103, ...labels.map((label) => fitPixelText(c, label, 21, 152).width));
   const detailX = x + 37 + labelWidth;
   const detailWidth = x + 478 - detailX;
-  function line(key, label, detail, y, color = mint) {
-    drawIcon(c, key, x, y - 16, 1.5, color);
-    text(label, x + 30, y, 21, color, labelWidth);
-    text(detail, detailX, y, 21, cream, detailWidth);
+  function line(key, label, detail, centerY, color = mint) {
+    drawIcon(c, key, x, centerY - 9, 1.5, color);
+    text(label, x + 30, centerY, 21, color, labelWidth, true);
+    text(detail, detailX, centerY, 21, cream, detailWidth, true);
   }
   line(
     'map',
     t('主力项目'),
     (privateMode ? t('项目 A') : stats.topProject) + ` ${t('占全部消息的')} ` + stats.share + '%',
-    357,
+    350,
   );
   line(
     'bolt',
     t('单日高峰'),
     stats.peakDate + `${t('发出')} ` + stats.peak + ` ${unitLabel('条消息', stats.peak)}`,
-    393,
+    386,
   );
   text(
     `${t('其中')} ` +
@@ -988,13 +1073,13 @@ async function drawCard(save = false) {
     dim,
     detailWidth,
   );
-  line(gems[choice], t('年度徽章'), badges[choice][1], achievement ? 456 : 475, badges[choice][3]);
+  line(gems[choice], t('年度徽章'), badges[choice][1], achievement ? 449 : 468, badges[choice][3]);
   if (achievement)
     line(
       importer.achievements[achievement][2],
       t('隐藏成就'),
       importer.achievements[achievement][0],
-      490,
+      483,
       gold,
     );
   canvas.setAttribute(
@@ -1046,6 +1131,7 @@ async function drawCard(save = false) {
   }
 }
 function next() {
+  if (asking) return page === 2 ? visit(0) : charge(1);
   if (page === 0) stats ? go(1) : importData();
   else if (page === 1)
     progress < dates.length
@@ -1066,6 +1152,7 @@ function next() {
 function dispatch(id) {
   if (id === 'audio') {
     muted = !muted;
+    syncMusic();
     invite = false;
     if (muted) stopNotes();
     if (webMode) {
@@ -1151,7 +1238,11 @@ function dispatch(id) {
     if (page === 1) lightDays(dates.length);
     if (page === 2) visit(projects.length - 1);
     if (page === 3) charge(lastCharge());
-  } else if (id.startsWith('house')) visit(+id.slice(-1));
+  } else if (id.startsWith('house')) {
+    const index = +id.slice(-1);
+    if (asking) visit(0, index);
+    else visit(index);
+  } else if (asking && id.startsWith('guess')) charge(1, estimates[+id.slice(-1)]);
   else if (id.startsWith('box')) selectBadge(+id.slice(-1));
   else if (id === 'badge') go(4);
   else if (id === 'save') drawCard(true);
@@ -1160,6 +1251,7 @@ function dispatch(id) {
     drawCard();
     nav();
   } else if (id === 'reset') {
+    townDone = estimateDone = false;
     choice = -1;
     world = maxWorld;
     achievement = earned?.[0] ?? null;
@@ -1181,6 +1273,10 @@ $('#game').addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
+  if (asking && /^[1-4]$/.test(e.key) && !e.repeat) {
+    scene.querySelectorAll('.house, .cell')[Number(e.key) - 1]?.click();
+    return;
+  }
   if (page === 4 && /^[1-4]$/.test(e.key) && !e.repeat) {
     selectBadge(Number(e.key) - 1);
     return;
@@ -1267,6 +1363,12 @@ if (webMode) {
     // Storage is optional.
   }
   muted = preference !== 'on';
+  document.addEventListener('visibilitychange', syncMusic);
+  const resumeMusic = () => {
+    if (music?.paused && !muted) syncMusic();
+  };
+  document.addEventListener('click', resumeMusic);
+  document.addEventListener('keydown', resumeMusic);
   invite = !preference;
   const toggle = $('#import-audio');
   toggle.innerHTML = speaker(muted, invite);

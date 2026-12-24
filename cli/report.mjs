@@ -65,6 +65,7 @@ export function report(data, cutoff) {
     peakProject,
     peakCount,
     topProject,
+    projectQuiz: active.length >= 3 && topCount >= 10 && topCount > (ranked[1]?.[1] ?? 0),
     share,
     peakHour: hours.indexOf(Math.max(...hours)),
     midnights: midnight.size,

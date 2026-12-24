@@ -24,10 +24,13 @@ test('cancelling a nested picker leaves the importer and any repair session inta
       nodes.set(id, {
         id,
         hidden: true,
+        dataset: {},
         classList: { toggle() {}, remove() {} },
         setAttribute() {},
         querySelectorAll: () => [],
-        querySelector: () => ({}),
+        querySelector(selector) {
+          return selector === '.discovery' ? this.discovery : {};
+        },
         replaceChildren() {},
         focus() {},
         close() {
@@ -50,7 +53,12 @@ test('cancelling a nested picker leaves the importer and any repair session inta
   }
   // Escape on the dialog itself first stops reading, then closes the importer.
   const escape = { target: dialog, currentTarget: dialog, preventDefault() {} };
+  const runners = get('runners');
+  runners.dataset.reaction = 'photo';
+  runners.discovery = { remove() { delete runners.discovery; } };
   dialog.oncancel(escape);
+  assert.equal(runners.discovery, undefined);
+  assert.equal(runners.dataset.reaction, undefined);
   assert.equal(get('reading').hidden, true);
   assert.equal(dialog.open, true);
   dialog.oncancel(escape);

@@ -166,7 +166,110 @@ function update() {
   );
 }
 
+// Each pose fits inside one 3.4s story. SVG joints use the 32-unit viewBox.
+function performReaction(actor, reaction, duo) {
+  const fox = actor.classList.contains('fox');
+  const side = fox ? -1 : 1;
+  function move(part, frames, duration = 2800, iterations = 1, delay = 0) {
+    const node = part ? actor.querySelector('.' + part) : actor;
+    const animation = node.animate(
+      frames.map((transform) => ({ transform })),
+      { duration, iterations, delay: delay + (duo && fox ? 140 : 0), easing: 'steps(16)' },
+    );
+    animation.id = 'reading-pose';
+  }
+  const tilt = (...degrees) => move('head', degrees.map((d) => `rotate(${d * side}deg)`));
+  const lift = (height) => `translateY(-${height}px)`;
+  // Reach beyond the wide head silhouette when waving or cheering.
+  const reach = (angle) => `rotate(${angle}deg) scaleY(${Math.abs(angle) >= 60 ? 1.6 : 1})`;
+  function arms(angles, duration, iterations, delay) {
+    for (const sign of [1, -1]) {
+      move(sign === 1 ? 'left-hand' : 'right-hand',
+        angles.map((d) => reach(sign * d)), duration, iterations, delay);
+    }
+  }
+  const idle = 'none';
+  const crouch = 'scale(1.06, .82)';
+  if (reaction !== 'sleep') {
+    move(fox ? 'tail' : 'antenna', [idle, 'rotate(-28deg)', 'rotate(24deg)', idle], 660, 4);
+  }
+  switch (reaction) {
+    case 'photo':
+      tilt(0, -17, -17, 16, 16, 0);
+      arms([0, -35, -35, -35, 0]);
+      move('eyes', [idle, lift(1), 'scaleY(.1)', lift(1), idle], 700, 1, 1100);
+      break;
+    case 'sleep':
+      move('head', [idle, 'rotate(-14deg) translateY(2px)', 'rotate(-26deg) translateY(3px)',
+        'rotate(-26deg) translateY(3px)', 'rotate(-26deg) translateY(3px)', 'rotate(9deg)', idle], 3000);
+      move('eyes', [idle, 'scaleY(.2)', 'scaleY(.2)', 'scaleY(.2)', 'scaleY(.2)', idle], 2550);
+      move('', [idle, crouch, crouch, crouch, crouch, lift(9), idle], 3000);
+      arms([0, 105, 0], 560, 1, 2100);
+      break;
+    case 'star':
+      move('', [idle, crouch, lift(13) + ' rotate(-9deg)', lift(9), idle], 900, 3);
+      arms([0, 25, 120, 100, 0], 900, 3);
+      break;
+    case 'terminal':
+      tilt(0, 6, -5, 6, -5, 0);
+      for (const [index, hand] of ['left-hand', 'right-hand'].entries()) {
+        move(hand, [idle, lift(5), idle], 330, 8, index * 165);
+      }
+      break;
+    case 'sun':
+      move('', [idle, crouch, 'scaleY(1.12)', 'scaleY(1.12)', idle]);
+      arms([0, 30, 130, 130, 0]);
+      tilt(0, 0, -12, 12, 0);
+      break;
+    case 'folder':
+      move('', [idle, 'translateX(-5px) rotate(-8deg)', idle, 'translateX(5px) rotate(8deg)', idle], 1250, 2);
+      arms([0, 65, 0], 625, 4);
+      break;
+    case 'chat':
+      tilt(0, -12, -12, 8, 0);
+      move(fox ? 'left-hand' : 'right-hand',
+        [idle, ...[110, 65, 110, 65, 110, 65, 110].map((a) => reach(-side * a)), idle]);
+      break;
+    case 'calendar':
+      move('', [idle, lift(6), idle], 700, 4);
+      move('right-hand', [idle, reach(-100), idle], 700, 4);
+      break;
+    case 'book':
+      tilt(0, 13, -13, 13, -13, 0);
+      arms([0, -45, -45, -45, 0]);
+      move('eyes', [idle, 'translateX(-2px)', 'translateX(2px)', idle], 880, 3);
+      break;
+    case 'heart':
+      tilt(0, 12, 12, 0);
+      arms([0, -50, -50, 0], 1300, 2);
+      move('', [idle, lift(5), idle], 1300, 2);
+      break;
+  }
+}
+
+function reactToStory(reaction) {
+  const runners = $('runners');
+  const actors = runners.querySelectorAll('.traveler');
+  for (const actor of actors) {
+    for (const animation of actor.getAnimations({ subtree: true })) {
+      if (animation.id === 'reading-pose') animation.cancel();
+    }
+  }
+  runners.querySelector('.discovery')?.remove();
+  delete runners.dataset.reaction;
+  if (!reaction) return;
+  const sheet = $('reactions').content.querySelector('svg');
+  const icon = sheet.cloneNode(false);
+  icon.classList.add('discovery');
+  icon.append(sheet.querySelector(`[data-icon="${reaction}"]`).cloneNode(true));
+  runners.append(icon);
+  runners.dataset.reaction = reaction;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const actor of actors) performReaction(actor, reaction, actors.length === 2);
+}
+
 function showRunners(codex, claude) {
+  reactToStory();
   const runners = $('runners');
   runners.replaceChildren();
   if (codex) runners.append($('codex-member').querySelector('svg').cloneNode(true));
@@ -196,6 +299,7 @@ function endRepair() {
 }
 $('retry').onclick = () => $('repair-directory').click();
 function requestRepair({ indices, kind, read }, signal) {
+  reactToStory();
   const picker = $('repair-directory');
   $('reading-title').textContent =
     `${t('还有')} ` + indices.length + ` ${unitLabel('份存档没读到', indices.length)}`;
@@ -233,6 +337,7 @@ function requestRepair({ indices, kind, read }, signal) {
   };
 }
 function stop() {
+  reactToStory();
   endRepair();
   job?.abort();
   job = null;
@@ -392,7 +497,7 @@ $('scan').onclick = () => {
   };
   notes(departure);
   const { codex, claude } = inventory(records);
-  const story = readingStories({ codex, claude });
+  const story = readingStories({ codex, claude }, reactToStory);
   const step = readingScore(codex && claude, notes, performance.now());
   let highest = 0;
   try {
@@ -442,9 +547,8 @@ $('scan').onclick = () => {
       $('reading-title').textContent = t('找到了 {0} 个活跃日', fmt(stats.days));
       $('amount').textContent = sources.join(' + ') + ' · ' + t('已读取 {0} 份文件', fmt(c.read));
       $('story').textContent = t(
-        '{0} 段对话，{1} 条消息。准备好重温这一年了吗？',
+        '翻完了 {0} 段对话。准备好重温这一年了吗？',
         fmt(stats.threads),
-        fmt(stats.messages),
       );
       const issues = [];
       if (c.duplicates) issues.push(t('已合并 {0} 份重复版本', fmt(c.duplicates)));

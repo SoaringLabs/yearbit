@@ -62,7 +62,7 @@ export function personalize(view) {
     moment = t('最初四周活跃 {0} 天，最后四周活跃 {1} 天。', ...p.trend);
   } else if (p.months >= 3) {
     moment = t('在 {0} 个月里，你都留下了足迹。', p.months);
-  } else if (stats.streak === 1) {
+  } else if (stats.streak === 1 && !canGuessMessages(stats)) {
     moment = evidence(3, stats);
   }
   const first = diary.findIndex(Boolean),
@@ -130,4 +130,34 @@ export function traits(stats) {
   ]
     .filter(Boolean)
     .slice(0, 3);
+}
+
+// Keep the original project indices so the reveal and exploration share a map.
+export function projectOrder(stats, projects, random = Math.random) {
+  if (!stats.projectQuiz || projects.length < 2 || projects[0][1] !== stats.topProject) return null;
+  const order = projects.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
+function canGuessMessages(stats) {
+  return stats.days >= 3 && stats.messages >= 100 && Number.isSafeInteger(stats.messages);
+}
+
+export function messageChoices(stats, random = Math.random) {
+  const n = stats.messages;
+  if (!canGuessMessages(stats)) return null;
+  // Four consecutive round estimates. Vary the position of the closest one.
+  const unit = 10 ** Math.floor(Math.log10(n));
+  const scale = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].map(x => Math.round(x * unit));
+  const nearest = scale.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a);
+  const start = scale.indexOf(nearest) - Math.floor(random() * 4);
+  return scale.slice(start, start + 4);
+}
+
+export function closest(choices, guess, total) {
+  return choices.every(value => Math.abs(value - total) >= Math.abs(guess - total));
 }

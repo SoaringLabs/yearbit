@@ -1,5 +1,5 @@
 import { comma, t } from './i18n.mjs';
-import { drawIcon, fitPixelText } from '../pixels.js';
+import { centeredBaseline, drawIcon, fitPixelText } from '../pixels.js';
 import { defaultFormat, defaultLayout, formats, layouts, posterFilename } from './settlement.mjs';
 import { worlds } from './worlds.mjs';
 
@@ -60,7 +60,8 @@ function pens(ctx, canvasWidth = 1024, canvasHeight = 1200) {
     ctx.save();
     const { text: str, size: fitted, width } = fitPixelText(ctx, value, size, max);
     ctx.textAlign = align;
-    ctx.textBaseline = 'middle';
+    ctx.textBaseline = 'alphabetic';
+    y = centeredBaseline(ctx, str, y);
     if (outline) {
       ctx.lineJoin = 'round';
       ctx.lineWidth = Math.max(1, outline * (fitted / size));
@@ -77,8 +78,8 @@ function pens(ctx, canvasWidth = 1024, canvasHeight = 1200) {
     for (const [at, color] of stops) gradient.addColorStop(at, color);
     rect(x, y, w, h, gradient);
   }
-  function icon(key, x, y, size, color) {
-    drawIcon(ctx, key, x, y, size / 12, color);
+  function icon(key, x, centerY, size, color) {
+    drawIcon(ctx, key, x, centerY - size / 2, size / 12, color);
   }
   function stamp(key, color, x, y, size, ribbon) {
     ctx.save();
@@ -228,10 +229,11 @@ function panorama(p, data, hero, height, mobile) {
     right = p.measure(data.title, font, maxSide);
   const width = left + right + 70 * scale;
   const edge = 512 - width / 2;
-  box(edge, 111 * scale, width, 34 * scale, '#070e31dd');
-  text(world, edge + 20 * scale, 128 * scale, font, gold, 'left', maxSide);
-  rect(edge + left + 34 * scale, 121 * scale, 2 * scale, 14 * scale, '#8c92a8');
-  text(data.title, edge + left + 50 * scale, 128 * scale, font, cream, 'left', maxSide);
+  const centerY = 128 * scale;
+  box(edge, centerY - 17 * scale, width, 34 * scale, '#070e31dd');
+  text(world, edge + 20 * scale, centerY, font, gold, 'left', maxSide);
+  rect(edge + left + 34 * scale, centerY - 7 * scale, 2 * scale, 14 * scale, '#8c92a8');
+  text(data.title, edge + left + 50 * scale, centerY, font, cream, 'left', maxSide);
   const x = mobile ? 512 : 136,
     floor = mobile ? 654 : height - 42;
   hero(x, floor, mobile ? 342 : 184);
@@ -253,7 +255,7 @@ function panorama(p, data, hero, height, mobile) {
     'center',
     compMax,
   );
-  icon('gem', x - (compIcon + compGap + drawnCompW) / 2, floor + 6 + 6 * scale, compIcon, mint);
+  icon('gem', x - (compIcon + compGap + drawnCompW) / 2, floor + 6 + 12 * scale, compIcon, mint);
 }
 
 function statistics(p, data, height, mobile) {
@@ -284,7 +286,7 @@ function statistics(p, data, height, mobile) {
       'center',
       width - leading - 14 * s,
     );
-    icon(key, cx - (leading + labelWidth) / 2, top + 43 * s, iconSize, tones[i]);
+    icon(key, cx - (leading + labelWidth) / 2, top + 50 * s, iconSize, tones[i]);
   });
 }
 
@@ -301,7 +303,7 @@ function dossier(p, data, hero) {
     rect(27 + i * 28, 107, 24, 5, i < data.rank ? gold : '#344972');
   hero(218, 493, 318);
   box(36, 508, 370, 46, '#081938ed', '#607fa9');
-  icon('gem', 54, 523, 17, mint);
+  icon('gem', 54, 531, 17, mint);
   const compLabelW = text(t('随行搭档'), 80, 531, 19, ice, 'left', 100);
   const compX = Math.max(176, Math.round(80 + compLabelW + 16));
   text(data.companion, compX, 531, 26, cream, 'left', 394 - compX);
@@ -309,7 +311,7 @@ function dossier(p, data, hero) {
   rect(450, 26, 548, 524, '#14284c');
   rect(452, 28, 544, 520, '#0b1936');
   for (const x of [455, 986]) for (const y of [31, 539]) rect(x, y, 6, 6, gold);
-  icon('crown', 473, 48, 17, mint);
+  icon('crown', 473, 57, 17, mint);
   text(data.heading, 499, 57, 25, mint, 'left', 474);
   text(data.title, 472, 103, 40, cream, 'left', 505);
   for (let x = 474; x < 971; x += 9) rect(x, 142, 5, 2, '#5376a4');
@@ -317,13 +319,13 @@ function dossier(p, data, hero) {
     const x = 471 + (i % 2) * 260,
       y = 165 + Math.floor(i / 2) * 122;
     box(x, y, 245, 108, '#06132e', '#334e78', 3);
-    icon(key, x + 17, y + 18, 17, tones[i]);
+    icon(key, x + 17, y + 27, 17, tones[i]);
     text(label, x + 43, y + 27, 18, ice, 'left', 188);
     text(value, x + 17, y + 73, 36, i < 2 ? cream : tones[i], 'left', 214);
   });
   const honorHeaderW = text(t('年度荣誉'), 471, 427, 17, ice, 'left', 220);
   const ruleX = Math.round(471 + honorHeaderW + 14);
-  rect(ruleX, 426, 976 - ruleX, 1, '#466895');
+  rect(ruleX, 426.5, 976 - ruleX, 1, '#466895');
   const honorWidth = data.honors.length === 1 ? 505 : 245;
   const nameSize = p.honorSize(data.honors, 22, honorWidth - 84);
   data.honors.forEach(({ label, name, icon: key, color }, i) => {
@@ -362,7 +364,7 @@ function souvenir(p, data, hero) {
   text(data.title, 36, 189, 25, cream, 'left', 380, 3);
   const token = data.metrics[2].value;
   const tokenWidth = text(token, 35, 353, 49, gold, 'left', 249, 4);
-  text('TOKEN', 51 + tokenWidth, 362, 20, cream, 'left', 108, 3);
+  text('TOKEN', 51 + tokenWidth, 353, 20, cream, 'left', 108, 3);
   rect(36, 390, 380, 2, '#eed29aaf');
   [0, 1, 3].forEach((index, col) => {
     const x = 36 + col * 133;
@@ -385,7 +387,7 @@ function souvenir(p, data, hero) {
   const compW = p.measure(data.companion, 17, compMax);
   const pillW = Math.max(118, Math.ceil(compW) + 24);
   box(531 - pillW / 2, 349, pillW, 27, '#07122bea', '#76bfc9');
-  text(data.companion, 531, 363, 17, cream, 'center', compMax);
+  text(data.companion, 531, 362.5, 17, cream, 'center', compMax);
   for (let y = 380; y < 391; y += 5) rect(530, y, 2, 3, mint);
 }
 
@@ -485,7 +487,7 @@ function portraitPoster(p, data, hero) {
     'center',
     pillW - compIcon - compGap - 36,
   );
-  icon('gem', 540 - (compIcon + compGap + drawnCompW) / 2, floor + 24, compIcon, mint);
+  icon('gem', 540 - (compIcon + compGap + drawnCompW) / 2, floor + 34, compIcon, mint);
 
   // Persona spotlight crest, sized to accommodate any persona across all locales.
   box(56, 804, 968, 124, '#0b1a3afa', '#84a3d5', 6);
@@ -504,7 +506,7 @@ function portraitPoster(p, data, hero) {
     'center',
     760,
   );
-  icon('crown', 540 - (eyebrowIcon + eyebrowGap + eyebrowW) / 2, 829, eyebrowIcon, mint);
+  icon('crown', 540 - (eyebrowIcon + eyebrowGap + eyebrowW) / 2, 838, eyebrowIcon, mint);
 
   for (const [dy, color] of [
     [4, '#43284f'],
@@ -531,7 +533,7 @@ function portraitPoster(p, data, hero) {
       y = 946 + row * 136;
     box(x, y, 474, 118, '#06132ef2', '#395785', 5);
     rect(x + 8, y + 4, 458, 2, tones[i] + '55');
-    icon(key, x + 26, y + 20, 24, tones[i]);
+    icon(key, x + 26, y + 32, 24, tones[i]);
     text(label, x + 62, y + 32, 22, ice, 'left', 386);
     text(value, x + 26, y + 82, 46, i < 2 ? cream : tones[i], 'left', 422);
   });
@@ -539,7 +541,7 @@ function portraitPoster(p, data, hero) {
   // Annual honors shelf (supports 1 or 2 equipped emblems cleanly).
   const honorHeaderW = text(t('年度荣誉'), 56, 1226, 20, ice, 'left', 320);
   const ruleStart = Math.round(56 + honorHeaderW + 16);
-  for (let x = ruleStart; x < 1020; x += 10) rect(x, 1226, 6, 2, '#466895');
+  for (let x = ruleStart; x < 1020; x += 10) rect(x, 1225, 6, 2, '#466895');
 
   data.honors.forEach(({ label, name, icon: key, color }, i) => {
     const single = data.honors.length === 1;

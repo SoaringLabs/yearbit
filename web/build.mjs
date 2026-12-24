@@ -55,6 +55,7 @@ const files = [
   'web/settlement.mjs',
   'web/posters.mjs',
   'web/finale.css',
+  'web/sunny-workshop.mp3',
   'web/horizons.webp',
   'web/cosmos.webp',
   'web/heroes.webp',

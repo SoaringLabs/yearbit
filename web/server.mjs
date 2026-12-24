@@ -14,6 +14,7 @@ const types = {
   '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json',
   '.png': 'image/png',
+  '.mp3': 'audio/mpeg',
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
   '.tgz': 'application/octet-stream',
@@ -50,6 +51,21 @@ const server = createServer(async (req, res) => {
   }
   try {
     const body = await readFile(join(dir, name));
+    if (name.endsWith('.mp3')) {
+      res.setHeader('Accept-Ranges', 'bytes');
+      const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range);
+      if (range) {
+        const start = Number(range[1]);
+        const end = Math.min(Number(range[2] || body.length - 1), body.length - 1);
+        if (start > end)
+          return res.writeHead(416, { 'Content-Range': 'bytes */' + body.length }).end();
+        return res.writeHead(206, {
+          'Content-Type': 'audio/mpeg',
+          'Content-Range': `bytes ${start}-${end}/${body.length}`,
+          'Content-Length': end - start + 1,
+        }).end(body.subarray(start, end + 1));
+      }
+    }
     res
       .writeHead(200, { 'Content-Type': types[extname(name)], 'Content-Length': body.length })
       .end(body);
